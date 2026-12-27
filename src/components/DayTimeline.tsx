@@ -65,14 +65,16 @@ export const DayTimeline = ({
         .forEach((l) => actions.push({ text: c.takeOff(c.layer[l]), kind: "off" }));
     }
     if (wet && !prevWet) actions.push({ text: c.umbrellaOut, kind: "wet" });
-    if (!actions.length) actions.push({ text: c.noChange, kind: "same" });
+    // Nothing to change: say what stays on, so it's clear what you should be wearing
+    if (!actions.length) actions.push({ text: worn.length ? c.keepOn(c.and(worn.map((l) => c.layer[l]))) : c.stillBare, kind: "same" });
     // Weather worth knowing about in this stretch, shown after what to do
     if (o.rain && o.rain.chance >= 40) actions.push({ text: c.rainUpTo(Math.round(o.rain.chance)), kind: "rain" });
     if (o.windiest.value >= 40) actions.push({ text: c.gusts(windFmt(o.windiest.value, unit)), kind: "wind" });
 
     prev = worn;
     prevWet = wet;
-    return { seg, actions, min: Math.min(...feels), max: Math.max(...feels), sky };
+    const outfitNow = [c.topName[o.top], ...worn.map((l) => c.layer[l])].map((x) => x.replace(/^(a |an )/, ""));
+    return { seg, actions, outfitNow, min: Math.min(...feels), max: Math.max(...feels), sky };
   });
 
   return (
@@ -81,7 +83,7 @@ export const DayTimeline = ({
         {c.dayTitle}
       </h2>
       <ol className="relative mt-5 space-y-0 ps-6 before:absolute before:bottom-3 before:start-[7px] before:top-3 before:w-0.5 before:rounded-full before:bg-ink/10">
-        {rows.map(({ seg, actions, min, max, sky }) => (
+        {rows.map(({ seg, actions, outfitNow, min, max, sky }) => (
           <li key={`${seg.stop}-${seg.hours[0].t}`} className="relative pb-5 last:pb-0">
             <span
               aria-hidden
@@ -90,15 +92,18 @@ export const DayTimeline = ({
               }`}
             />
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <span className="text-[17px] font-semibold tabular-nums text-ink">
+              <span className="text-[17px] font-semibold tabular-nums text-ink" dir="ltr">
                 {fmtHour(seg.hours[0].t)}–{fmtHour(seg.hours[seg.hours.length - 1].t + 3600)}
               </span>
               <span className="text-[16px] text-ink/70">{seg.stop}</span>
               <span className="inline-flex items-center gap-1 text-[15px] tabular-nums text-ink/60">
                 <SkyIcon sky={sky.sky} t={sky.t} className="text-[17px]" />
-                {deg(min, unit)}–{deg(max, unit)}
+                <span dir="ltr">
+                  {deg(min, unit)}–{deg(max, unit)}
+                </span>
               </span>
             </div>
+            <p className="mt-1 text-[15px] text-ink/65">{c.wearing(c.and(outfitNow))}</p>
             <ul className="mt-1.5 flex flex-wrap gap-2">
               {actions.map((a) => (
                 <li

@@ -23,7 +23,9 @@ const he = {
   startBare: "מתחילים בלי שכבות",
   putOn: (x: string) => `ללבוש ${x}`,
   takeOff: (x: string) => `להוריד ${x}`,
-  noChange: "בלי שינוי",
+  keepOn: (list: string) => `ממשיכים עם ${list}`,
+  stillBare: "עדיין בלי שכבות",
+  wearing: (list: string) => `לובשים: ${list}`,
   umbrellaOut: "מטרייה ביד",
   settingsTitle: "הגדרות",
   unitsLabel: "מעלות",
@@ -174,7 +176,9 @@ const en: Copy = {
   startBare: "Start with no layers",
   putOn: (x) => `Put on ${x}`,
   takeOff: (x) => `Take off ${x}`,
-  noChange: "No change",
+  keepOn: (list) => `Keep ${list} on`,
+  stillBare: "Still no layers needed",
+  wearing: (list) => `Wearing: ${list}`,
   umbrellaOut: "Umbrella out",
   settingsTitle: "Settings",
   unitsLabel: "Degrees",
@@ -326,12 +330,13 @@ export const deg = (n: number, unit: Unit = "c") => `${Math.round(unit === "f" ?
 export const degDiff = (n: number, unit: Unit = "c") => `${Math.round(unit === "f" ? (n * 9) / 5 : n)}°`;
 
 /** Wind in km/h, or mph with °F */
+// Wrapped in a left-to-right isolate so "29 mph" doesn't flip inside Hebrew text
 export const windFmt = (kmh: number, unit: Unit = "c") =>
-  unit === "f" ? `${Math.round(kmh / 1.609)} mph` : `${Math.round(kmh)} km/h`;
+  `\u2066${unit === "f" ? `${Math.round(kmh / 1.609)} mph` : `${Math.round(kmh)} km/h`}\u2069`;
 
 /** Rain in mm, or inches with °F */
 export const rainFmt = (mm: number, unit: Unit = "c") =>
-  unit === "f" ? `${(mm / 25.4).toFixed(mm < 2.5 ? 2 : 1)} in` : `${mm < 1 ? mm.toFixed(1) : Math.round(mm)} mm`;
+  `\u2066${unit === "f" ? `${(mm / 25.4).toFixed(mm < 2.5 ? 2 : 1)} in` : `${mm < 1 ? mm.toFixed(1) : Math.round(mm)} mm`}\u2069`;
 
 /** The weather sentence that follows the outfit: rain, wind, snow */
 export const weatherNote = (c: Copy, o: Outfit, fmt: (t: number) => string, unit: Unit = "c") => {
