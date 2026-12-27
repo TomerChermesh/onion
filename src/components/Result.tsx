@@ -59,7 +59,7 @@ export const Result = ({
       </div>
 
       <div className="md:col-start-1 md:row-span-2 md:row-start-1 md:self-center">
-        <FlatLay outfit={outfit} c={c} style={style} names={names} styleName={styleName} onChangeStyle={onChangeStyle} />
+        <FlatLay outfit={outfit} c={c} style={style} names={names} styleName={styleName} onChangeStyle={onChangeStyle} unit={unit} />
       </div>
 
       <div className="md:col-start-2">

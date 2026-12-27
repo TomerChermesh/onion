@@ -18,6 +18,15 @@ const he = {
   rulesTitle: "רוח, גשם ושמש",
   editPlan: "עריכת הלו״ז",
   changeStyle: "שינוי",
+  whyItem: (name: string) => `למה ${name}?`,
+  whyWarm: (n: string, v: string, t: string) => `${n}: הכי חם היום מרגיש ${v}, ב-${t}.`,
+  whyCold: (n: string, v: string, t: string) => `${n}: ב-${t} מרגיש כמו ${v}.`,
+  whyRain: (n: string, p: number, mm: string, t: string) => `${n}: גשם עד ${p}%, בערך ${mm}, מ-${t}.`,
+  whyWind: (n: string, w: string, t: string) => `${n}: משבים עד ${w} סביב ${t}.`,
+  whyRainWind: (n: string, p: number, w: string, t: string) => `${n}: גשם עד ${p}% ומשבים עד ${w} סביב ${t}.`,
+  whyDry: (n: string) => `${n}: לא צפוי גשם משמעותי, אז אפשר נעליים רגילות.`,
+  whyUv: (n: string, uv: number) => `${n}: מדד UV מגיע ל-${uv} היום.`,
+  whySun: (n: string) => `${n}: יהיה שמש בחלק מהיום.`,
   styleTitle: "סגנון לבוש",
   styleHint: "ההמלצה נשארת אותה המלצה. הסגנון קובע איך הבגדים נראים ואיך קוראים להם.",
   onboardTitle: "מאיפה יוצאים היום?",
@@ -188,6 +197,15 @@ const en: Copy = {
   rulesTitle: "Wind, rain and sun",
   editPlan: "Edit plan",
   changeStyle: "Change",
+  whyItem: (name) => `Why ${name}?`,
+  whyWarm: (n, v, t) => `${n}: the warmest it feels today is ${v}, at ${t}.`,
+  whyCold: (n, v, t) => `${n}: it feels like ${v} at ${t}.`,
+  whyRain: (n, p, mm, t) => `${n}: rain up to ${p}%, about ${mm}, from ${t}.`,
+  whyWind: (n, w, t) => `${n}: gusts up to ${w} around ${t}.`,
+  whyRainWind: (n, p, w, t) => `${n}: rain up to ${p}% and gusts up to ${w} around ${t}.`,
+  whyDry: (n) => `${n}: no real rain expected, so everyday shoes are fine.`,
+  whyUv: (n, uv) => `${n}: the UV index reaches ${uv} today.`,
+  whySun: (n) => `${n}: there's sun for part of the day.`,
   styleTitle: "Clothing style",
   styleHint: "The advice stays the same. The style decides what the clothes look like and what they're called.",
   onboardTitle: "Where are you starting today?",
@@ -395,4 +413,40 @@ export const outfitSentence = (c: Copy, o: Outfit, fmt: (t: number) => string, u
     return `${first} ${c.carry(list, deg(a.value, unit), fmt(a.t), deg(b.value, unit), fmt(b.t))}`;
   }
   return `${first} ${c.onTop(list)}`;
+};
+
+/** The onion's one-line reason for an item on the board */
+export const reasonFor = (kind: string, label: string, o: Outfit, c: Copy, unit: Unit, fmt: (t: number) => string): string => {
+  const warm = () => c.whyWarm(label, deg(o.warmest.value, unit), fmt(o.warmest.t));
+  const cold = () => c.whyCold(label, deg(o.coldest.value, unit), fmt(o.coldest.t));
+  const rain = () => (o.rain ? c.whyRain(label, Math.round(o.rain.chance), rainFmt(o.rain.total, unit), fmt(o.rain.from)) : cold());
+  const wind = () => c.whyWind(label, windFmt(o.windiest.value, unit), fmt(o.windiest.t));
+  switch (kind) {
+    case "tank":
+    case "tee":
+    case "long":
+    case "shorts":
+    case "flipflops":
+      return warm();
+    case "raincoat":
+      return o.rain && o.windy
+        ? c.whyRainWind(label, Math.round(o.rain.chance), windFmt(o.windiest.value, unit), fmt(o.rain.from))
+        : rain();
+    case "windbreaker":
+      return wind();
+    case "boots":
+    case "bootsWet":
+      return o.wetShoes ? rain() : cold();
+    case "sneakers":
+      return c.whyDry(label);
+    case "umbrella":
+      return rain();
+    case "sunglasses":
+      return c.whySun(label);
+    case "cap":
+    case "sunscreen":
+      return c.whyUv(label, Math.round(o.uvMax));
+    default:
+      return cold();
+  }
 };

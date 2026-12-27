@@ -1,5 +1,6 @@
-import { ReactNode } from "react";
-import { Copy } from "../lib/i18n";
+import { ReactNode, useEffect, useRef, useState } from "react";
+import { Copy, reasonFor } from "../lib/i18n";
+import { fmtHour, Unit } from "../lib/plan";
 import { Extra, Layer, Outfit } from "../lib/recommend";
 import { Peeker } from "./Peeker";
 import { TbHanger } from "react-icons/tb";
@@ -269,16 +270,46 @@ const TILT: Record<string, number> = {
 
 const CLOTHES = new Set(["tank", "tee", "long", "overshirt", "sweater", "windbreaker", "jacket", "raincoat", "coat", "shorts", "pants", "sneakers", "flipflops", "boots", "bootsWet"]);
 
-const Item = ({ kind, label, size, delay, style }: { kind: string; label: string; size: "lg" | "md" | "sm"; delay: number; style: Style }) => (
+const Item = ({
+  kind,
+  label,
+  size,
+  delay,
+  style,
+  why,
+  shaking,
+  onTap,
+}: {
+  kind: string;
+  label: string;
+  size: "lg" | "md" | "sm";
+  delay: number;
+  style: Style;
+  why: string;
+  shaking: number;
+  onTap: (kind: string, label: string, el: HTMLElement) => void;
+}) => (
   <figure className="flex flex-col items-center gap-1.5">
-    <svg
-      viewBox="0 0 100 100"
-      aria-hidden="true"
-      className={`drop-in ${size === "lg" ? "w-full max-w-[150px]" : size === "md" ? "w-full max-w-[120px]" : "w-full max-w-[64px]"}`}
-      style={{ "--tilt": `${TILT[kind] ?? 0}deg`, animationDelay: `${delay}ms` } as React.CSSProperties}
+    <button
+      type="button"
+      onClick={(e) => onTap(kind, label, e.currentTarget)}
+      aria-label={why}
+      className={`w-full rounded-2xl outline-none transition-transform focus-visible:ring-2 focus-visible:ring-copper active:scale-95 ${
+        size === "lg" ? "max-w-[150px]" : size === "md" ? "max-w-[120px]" : "max-w-[64px]"
+      }`}
     >
-      <g filter="url(#lift)">{CLOTHES.has(kind) ? garmentArt(kind as ItemKind, style, `${style}-${kind}`) : Art[kind]}</g>
-    </svg>
+      {/* Keyed by the tap count so the wiggle restarts on every tap */}
+      <span key={shaking} className={`block ${shaking ? "wiggle" : ""}`}>
+        <svg
+          viewBox="0 0 100 100"
+          aria-hidden="true"
+          className={`block w-full ${shaking ? "" : "drop-in"}`}
+          style={{ "--tilt": `${TILT[kind] ?? 0}deg`, transform: "rotate(var(--tilt))", animationDelay: `${delay}ms` } as React.CSSProperties}
+        >
+          <g filter="url(#lift)">{CLOTHES.has(kind) ? garmentArt(kind as ItemKind, style, `${style}-${kind}`) : Art[kind]}</g>
+        </svg>
+      </span>
+    </button>
     <figcaption className={`text-center leading-tight text-ink/70 ${size === "sm" ? "text-[13px]" : "text-[14px]"}`}>{label}</figcaption>
   </figure>
 );
@@ -290,6 +321,7 @@ export const FlatLay = ({
   names,
   styleName,
   onChangeStyle,
+  unit,
 }: {
   outfit: Outfit;
   c: Copy;
@@ -297,7 +329,25 @@ export const FlatLay = ({
   names: Namer;
   styleName: string;
   onChangeStyle: () => void;
+  unit: Unit;
 }) => {
+  // A tapped item wiggles, the onion looks at it and says why it's there
+  const [taps, setTaps] = useState<Record<string, number>>({});
+  const [said, setSaid] = useState<{ text: string; key: number } | null>(null);
+  const [lookAt, setLookAt] = useState<{ x: number; y: number } | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const why = (kind: string, label: string) => reasonFor(kind, label, outfit, c, unit, fmtHour);
+  const onTap = (kind: string, label: string, el: HTMLElement) => {
+    const r = el.getBoundingClientRect();
+    setLookAt({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+    setTaps((t) => ({ ...t, [kind]: (t[kind] ?? 0) + 1 }));
+    setSaid({ text: why(kind, label), key: Date.now() });
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setSaid(null), 5000);
+  };
+  const itemProps = (kind: string, label: string) => ({ why: why(kind, label), shaking: taps[kind] ?? 0, onTap });
   const tops: { kind: string; label: string }[] = [
     { kind: outfit.top, label: names.item(outfit.top) },
     ...outfit.layers.map((l: Layer) => ({ kind: l, label: names.item(l) })),
@@ -336,23 +386,41 @@ export const FlatLay = ({
       <div className="relative pt-8">
         <div className={`grid gap-3 ${tops.length >= 3 ? "grid-cols-3" : tops.length === 2 ? "grid-cols-2" : "grid-cols-1"}`}>
           {tops.map((t) => (
-            <Item key={`${style}-${t.kind}`} kind={t.kind} label={t.label} size="lg" delay={next()} style={style} />
+            <Item key={`${style}-${t.kind}`} kind={t.kind} label={t.label} size="lg" delay={next()} style={style} {...itemProps(t.kind, t.label)} />
           ))}
         </div>
         <div className="mt-5 grid grid-cols-[1fr_1fr_auto] items-end gap-3">
-          <Item key={`${style}-${outfit.bottom}`} kind={outfit.bottom} label={names.item(outfit.bottom)} size="md" delay={next()} style={style} />
-          <Item key={`${style}-${shoes}`} kind={shoes} label={names.item(shoes)} size="md" delay={next()} style={style} />
+          <Item
+            key={`${style}-${outfit.bottom}`}
+            kind={outfit.bottom}
+            label={names.item(outfit.bottom)}
+            size="md"
+            delay={next()}
+            style={style}
+            {...itemProps(outfit.bottom, names.item(outfit.bottom))}
+          />
+          <Item key={`${style}-${shoes}`} kind={shoes} label={names.item(shoes)} size="md" delay={next()} style={style} {...itemProps(shoes, names.item(shoes))} />
           {extras.length > 0 && (
             <div className={`grid gap-x-2 gap-y-3 ${extras.length > 2 ? "grid-cols-2" : "grid-cols-1"}`}>
               {extras.map((e) => (
-                <Item key={e.kind} kind={e.kind} label={e.label} size="sm" delay={next()} style={style} />
+                <Item key={e.kind} kind={e.kind} label={e.label} size="sm" delay={next()} style={style} {...itemProps(e.kind, e.label)} />
               ))}
             </div>
           )}
         </div>
       </div>
-      {/* The mascot peeks up from the empty bottom corner */}
-      <Peeker className="absolute -bottom-2 start-6 w-[92px] sm:w-[104px]" />
+      {/* The mascot peeks up from the empty bottom corner, and explains whatever you tap */}
+      <Peeker className="absolute -bottom-2 start-6 w-[92px] sm:w-[104px]" lookAt={lookAt} />
+      <div aria-live="polite" className="absolute bottom-5 end-4 start-[124px] sm:start-[140px]">
+        {said && (
+          <p
+            key={said.key}
+            className="bubble relative w-fit max-w-full rounded-2xl rounded-es-sm bg-card px-3.5 py-2.5 text-[14px] leading-snug text-ink shadow-[0_4px_14px_-6px_rgba(42,31,23,0.35)]"
+          >
+            {said.text}
+          </p>
+        )}
+      </div>
     </div>
   );
 };

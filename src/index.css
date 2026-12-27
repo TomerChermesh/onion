@@ -50,7 +50,36 @@ body {
   }
 }
 
+/* A tapped item wiggles, then settles */
+.wiggle {
+  animation: wiggle 520ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+  transform-origin: 50% 20%;
+}
+@keyframes wiggle {
+  15% { transform: rotate(-7deg) scale(1.06); }
+  35% { transform: rotate(6deg) scale(1.06); }
+  55% { transform: rotate(-4deg); }
+  75% { transform: rotate(2deg); }
+  100% { transform: none; }
+}
+
+/* The onion's speech bubble pops in */
+.bubble {
+  animation: bubble 260ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  transform-origin: bottom left;
+}
+[dir="rtl"] .bubble {
+  transform-origin: bottom right;
+}
+@keyframes bubble {
+  from { opacity: 0; transform: scale(0.8) translateY(6px); }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .wiggle,
+  .bubble {
+    animation: none;
+  }
   .peeker,
   .peeker-eyes {
     animation: none;
