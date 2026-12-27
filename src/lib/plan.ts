@@ -2,7 +2,7 @@ export type Day = "today" | "tomorrow";
 export type Feel = "cold" | "normal" | "warm";
 export type Lang = "he" | "en";
 export type Unit = "c" | "f";
-export type Tab = "outfit" | "plan" | "settings";
+export type Tab = "outfit" | "plan" | "how" | "settings";
 
 export interface Place {
   name: string;
@@ -34,6 +34,8 @@ export interface Saved {
   autoLocate: boolean;
   /** The user connected Google Calendar at least once on this device */
   calendarLinked: boolean;
+  /** Shift thresholds by what the place's past week was like */
+  localClimate: boolean;
 }
 
 const KEY = "onion:v1";
@@ -49,7 +51,7 @@ export const freshSaved = (): Saved => {
   // Fahrenheit for the few places that still use it
   const unit: Unit = /^en-(US|LR|MM)|-(BS|BZ|KY|PW)$/i.test(navigator.language ?? "") ? "f" : "c";
   // No made-up starting place: Onion waits for a location or a search
-  return { stops: [], feel: "normal", lang, unit, home: null, autoLocate: false, calendarLinked: false };
+  return { stops: [], feel: "normal", lang, unit, home: null, autoLocate: false, calendarLinked: false, localClimate: true };
 };
 
 export const loadSaved = (): Saved => {

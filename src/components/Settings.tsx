@@ -102,7 +102,12 @@ export const Settings = ({
           <p className="mt-0.5 text-[15px] text-ink/60">{c.homeHint}</p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <PlaceSearch value={saved.home?.name ?? ""} lang={saved.lang} c={c} onPick={setHome} />
-            <button type="button" onClick={locate} disabled={busy !== null || geo === "unsupported"} className={`${button} bg-ink text-paper hover:bg-ink/90`}>
+            <button
+              type="button"
+              onClick={locate}
+              disabled={busy !== null || geo === "unsupported"}
+              className={`${button} bg-ink text-paper hover:bg-ink/90`}
+            >
               {busy === "locate" ? <TbLoader2 className="animate-spin" aria-hidden /> : <TbCurrentLocation aria-hidden />}
               {busy === "locate" ? c.locating : c.useLocation}
             </button>
@@ -113,6 +118,9 @@ export const Settings = ({
         <Row title={c.autoLocate} hint={c.autoLocateHint}>
           <Toggle label={c.autoLocate} checked={saved.autoLocate} onChange={(autoLocate) => update({ autoLocate })} />
         </Row>
+        <Row title={c.localClimate} hint={c.localClimateHint}>
+          <Toggle label={c.localClimate} checked={saved.localClimate} onChange={(localClimate) => update({ localClimate })} />
+        </Row>
       </Card>
 
       <Card title={c.calTitle}>
@@ -120,7 +128,12 @@ export const Settings = ({
           <div className="flex flex-wrap gap-2">
             {saved.calendarLinked ? (
               <>
-                <button type="button" onClick={onConnectCalendar} disabled={busy !== null || !calendarReady} className={`${button} bg-ink text-paper hover:bg-ink/90`}>
+                <button
+                  type="button"
+                  onClick={onConnectCalendar}
+                  disabled={busy !== null || !calendarReady}
+                  className={`${button} bg-ink text-paper hover:bg-ink/90`}
+                >
                   {busy === "calendar" ? <TbLoader2 className="animate-spin" aria-hidden /> : <TbRefresh aria-hidden />}
                   {busy === "calendar" ? c.importing : c.calSync}
                 </button>
@@ -129,7 +142,12 @@ export const Settings = ({
                 </button>
               </>
             ) : (
-              <button type="button" onClick={onConnectCalendar} disabled={busy !== null || !calendarReady} className={`${button} bg-ink text-paper hover:bg-ink/90`}>
+              <button
+                type="button"
+                onClick={onConnectCalendar}
+                disabled={busy !== null || !calendarReady}
+                className={`${button} bg-ink text-paper hover:bg-ink/90`}
+              >
                 {busy === "calendar" ? <TbLoader2 className="animate-spin" aria-hidden /> : <TbCalendarEvent aria-hidden />}
                 {busy === "calendar" ? c.importing : c.calConnect}
               </button>

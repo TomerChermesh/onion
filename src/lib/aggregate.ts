@@ -8,6 +8,8 @@ export interface MergedHour {
   pop: number;
   precip: number;
   wind: number;
+  /** Strongest gust any source expects, km/h */
+  gust: number;
   uv: number;
   sky: Sky;
   /** Highest minus lowest temperature across sources for this hour */
@@ -54,6 +56,7 @@ export const mergePoint = (point: PointForecast): MergedHour[] => {
       const pops = numbers(list.map((x) => x.h.pop));
       const precips = numbers(list.map((x) => x.h.precip));
       const winds = numbers(list.map((x) => x.h.wind));
+      const gusts = numbers(list.map((x) => x.h.gust));
       const uvs = numbers(list.map((x) => x.h.uv));
       const temp = median(temps);
       return {
@@ -63,6 +66,8 @@ export const mergePoint = (point: PointForecast): MergedHour[] => {
         pop: pops.length ? mean(pops) : 0,
         precip: precips.length ? mean(precips) : 0,
         wind: winds.length ? mean(winds) : 0,
+        // Gusts are what knock an umbrella inside out, so the highest one counts
+        gust: gusts.length ? Math.max(...gusts) : winds.length ? mean(winds) * 1.4 : 0,
         uv: uvs.length ? Math.max(...uvs) : 0,
         sky: pickSky(list.map((x) => x.h.sky)),
         spread: Math.max(...temps) - Math.min(...temps),

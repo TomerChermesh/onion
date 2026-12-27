@@ -18,6 +18,8 @@ export interface HourPoint {
   precip: number | null;
   /** Wind speed, km/h */
   wind: number | null;
+  /** Wind gusts, km/h */
+  gust: number | null;
   uv: number | null;
   sky: Sky;
 }
@@ -33,6 +35,8 @@ export interface PointForecast {
   lat: number;
   lon: number;
   sources: SourceResult[];
+  /** Mean temperature over the past 7 days here, °C, from Open-Meteo. Null when unavailable. */
+  baseline: number | null;
 }
 
 export interface ForecastResponse {

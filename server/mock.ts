@@ -9,7 +9,7 @@ export const mockHours = (id: SourceId, lat: number, lon: number): HourPoint[] =
   const start = Math.floor(Date.now() / 3_600_000) * 3600 - 6 * 3600;
   const seed = (lat * 7 + lon * 3) % 2;
   const hours: HourPoint[] = [];
-  for (let i = 0; i < 60; i++) {
+  for (let i = -24 * 7; i < 60; i++) {
     const t = start + i * 3600;
     const local = new Date(t * 1000).getHours();
     // Coldest near 6:00, warmest near 14:00
@@ -23,7 +23,8 @@ export const mockHours = (id: SourceId, lat: number, lon: number): HourPoint[] =
       feels: Math.round((temp - 1.5 - (rainy ? 1 : 0)) * 10) / 10,
       pop: rainy ? 45 + (id === "met-norway" ? 10 : 0) : 10,
       precip: rainy ? 0.4 : 0,
-      wind: 14 + (rainy ? 10 : 0),
+      wind: 14 + (rainy ? 14 : 0),
+      gust: 24 + (rainy ? 22 : 0),
       uv: local >= 9 && local <= 15 ? 3 : 0,
       sky,
     });

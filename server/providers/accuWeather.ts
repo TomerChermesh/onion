@@ -23,6 +23,7 @@ interface AccuHour {
   PrecipitationProbability?: number;
   TotalLiquid?: { Value: number };
   Wind?: { Speed?: { Value: number } };
+  WindGust?: { Speed?: { Value: number } };
   UVIndex?: number;
 }
 
@@ -51,6 +52,7 @@ export const fetchAccuWeather = async (lat: number, lon: number, apiKey: string)
     pop: h.PrecipitationProbability ?? null,
     precip: h.TotalLiquid?.Value ?? null,
     wind: h.Wind?.Speed?.Value ?? null,
+    gust: h.WindGust?.Speed?.Value ?? null,
     uv: h.UVIndex ?? null,
     sky: skyFromIcon(h.WeatherIcon),
   }));

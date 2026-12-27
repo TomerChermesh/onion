@@ -49,6 +49,8 @@
 - **📅 Google Calendar:** connect once in Settings, then sync from the Plan tab. Timed events with a location become stops for the day you picked; events are read in the browser and never stored. Google asks to confirm once per visit, because Onion keeps no long-lived token.
 - **🌦️ Several forecasts, one answer:** Open-Meteo and MET Norway are always on, Google Weather and AccuWeather switch on when their keys are set. Onion takes the middle value per hour, and tells you when sources disagree by 3° or more or when one didn't answer.
 - **⚙️ Settings:** °C or °F, Hebrew or English (עב / EN), a default place for new stops, an option to start from your current location every time, and the Google Calendar connection.
+- **🌬️ Wind and rain, in the rules and on screen:** gusts and rain amounts change what you wear (a windbreaker, a raincoat instead of an umbrella, shoes that can get wet) and are shown with the time they hit.
+- **🌍 Works anywhere:** thresholds adjust to the place's past week, so the same 12° reads differently in Boston and in Tel Aviv. °C or °F, km/h or mph, mm or inches.
 - **🥶 Runs cold or warm?** Turn the thermostat dial (drag, tap or arrow keys) to shift every threshold by 3°. Today and tomorrow sit on a day/night switch.
 - **🎨 Changes with the weather:** the page tint warms up on a one-layer day and cools down on a coat day.
 - **🧅 Starts from where you are:** on first open Onion asks for your location. Say no and it waits for you to search a place: no made-up default city, no forecast for somewhere you're not. The hooded onion peeks in from the corner while it waits, and again from under your outfit.
@@ -56,7 +58,7 @@
 
 ## How it decides
 
-All thresholds use **feels-like** temperature and are tuned for a Mediterranean climate.
+All thresholds use **feels-like** temperature, which already folds in wind and humidity. They're set for someone used to mild weather (a past week averaging about 18°) and then **adjust to the place**: Onion reads the past 7 days there from Open-Meteo and moves every threshold by a quarter of the gap, up to ±3°. After a week around 0° in Boston, 12° counts as mild; after a week around 15° in Tel Aviv, it counts as cold. Your thermostat dial adds another ±3°. The local adjustment can be turned off in Settings.
 
 | Coldest hour feels like | Layers on top |
 | :- | :- |
@@ -69,7 +71,12 @@ All thresholds use **feels-like** temperature and are tuned for a Mediterranean 
 - **Underneath:** tank top from 31°, T-shirt from 20°, long sleeves below that (warmest hour).
 - **Bottoms:** shorts when the warmest hour reaches 25° and the coldest stays at 18° or more (or 29° and 16°).
 - **Shoes:** closed shoes that can get wet when rain is 50% or more or adds up to 1 mm; flip-flops when the coldest hour stays at 22° or more and the warmest reaches 26°.
-- **Extras:** umbrella from 40% rain, sunglasses for sun with UV 3+, cap and sunscreen at UV 6+, scarf under 8°, beanie under 4°.
+- **Wind:** gusts of 40 km/h or more (or a steady 28 km/h) put a windproof layer on the outside and add a scarf below 12°.
+- **Rain:** 40% or 1 mm brings an umbrella. 50% or 1 mm switches to shoes that can get wet. Rain with strong wind, or heavy rain (5 mm over the plan or 2.5 mm in an hour), swaps the light outer layer for a hooded raincoat and drops the umbrella, which won't survive the wind. Heavy rain also rules out shorts.
+- **Snow:** boots, beanie and gloves.
+- **Extras:** sunglasses for sun with UV 3+, cap and sunscreen at UV 6+, scarf under 8°, beanie under 4°, gloves under 3°.
+
+Feels-like is shown next to the air temperature everywhere, along with the rain chance and amount and the strongest gust, in the answer, in each hour of the plan and in the through-the-day timeline. The full explanation lives in the **How it works** tab.
 
 The rules live in [`src/lib/recommend.ts`](src/lib/recommend.ts).
 
@@ -139,7 +146,7 @@ Onion is built for **Cloudflare Pages**:
 ## Project structure
 
 ```text
-src/App.tsx             Tabs: Outfit, Plan, Settings
+src/App.tsx             Tabs: Outfit, Plan, How it works, Settings
 src/components/         Flat-lay, day timeline, settings, controls (dial, switches), logo, stop row, place search, footer
 src/lib/                Merging sources, outfit rules, copy (he/en), plan storage, calendar
 server/                 The API: router, forecast, geocoding, cache

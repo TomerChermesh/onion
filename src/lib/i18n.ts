@@ -7,7 +7,14 @@ import { Lang, Unit } from "./plan";
 const he = {
   dir: "rtl" as const,
   tagline: "מה ללבוש, לפי התחזית והלו״ז שלך",
-  tabs: { outfit: "מה ללבוש", plan: "הלו״ז", settings: "הגדרות" },
+  tabs: { outfit: "מה ללבוש", plan: "הלו״ז", how: "איך זה עובד", settings: "הגדרות" },
+  howLink: "איך זה מחושב?",
+  feelsAir: (f: string, a: string) => `מרגיש ${f} · באוויר ${a}`,
+  feelsShort: "מורגש",
+  airShort: "באוויר",
+  thresholdsTitle: "כמה שכבות",
+  thresholdHead: ["השעה הכי קרה מרגישה", "מה עולה מעל"],
+  rulesTitle: "רוח, גשם ושמש",
   editPlan: "עריכת הלו״ז",
   onboardTitle: "מאיפה יוצאים היום?",
   onboardBody: "כדי לקרוא את התחזית, Onion צריך מקום. אפשר לשתף מיקום או לחפש עיר.",
@@ -54,7 +61,7 @@ const he = {
   } satisfies Record<Top, Record<Bottom, string>>,
   topName: { tank: "גופייה", tee: "חולצה קצרה", long: "חולצה ארוכה" } satisfies Record<Top, string>,
   bottomName: { shorts: "מכנס קצר", pants: "מכנס ארוך" } satisfies Record<Bottom, string>,
-  layer: { overshirt: "שכבה דקה", sweater: "סווטשרט", jacket: "ז'קט", coat: "מעיל" } satisfies Record<Layer, string>,
+  layer: { overshirt: "שכבה דקה", sweater: "סווטשרט", windbreaker: "מעיל רוח", jacket: "ז'קט", raincoat: "מעיל גשם", coat: "מעיל" } satisfies Record<Layer, string>,
   and: (items: string[]) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} ו${items.at(-1)}`),
   noLayers: "בלי שכבות מעל, וזהו.",
   onTop: (list: string) => `ומעל: ${list}.`,
@@ -70,10 +77,25 @@ const he = {
     sunscreen: "קרם הגנה",
     scarf: "צעיף",
     beanie: "כובע צמר",
+    gloves: "כפפות",
   } satisfies Record<Extra, string>,
   slot: { top: "למטה", layers: "שכבות", bottom: "מכנס", shoes: "נעליים", extras: "לא לשכוח" },
   none: "אין",
   coldest: "הכי קר",
+  windLabel: "רוח",
+  gustLabel: "רוח (משבים)",
+  rainLabel: "גשם",
+  calm: "רגוע",
+  gusts: (w: string) => `משבים עד ${w}`,
+  rainAmount: (p: number, mm: string) => `${p}% · ${mm}`,
+  rainWindNote: (t: string) => `גשם ורוח סביב ${t}: מעיל גשם עם כובע עדיף על מטרייה.`,
+  rainNote: (t: string, p: number, mm: string) => `גשם סביב ${t}, עד ${p}% ובערך ${mm}.`,
+  windNote: (t: string, w: string) => `רוח חזקה סביב ${t}, משבים עד ${w}. שכבה חיצונית שעוצרת רוח.`,
+  snowNote: "צפוי שלג: מגפיים, כפפות וכובע.",
+  climateNote: (b: string, d: string, colder: boolean) =>
+    `מכויל למקום: בשבוע האחרון היה כאן בממוצע ${b}, אז ${colder ? "קר כאן פחות מורגש" : "קר כאן מורגש יותר"} והסף זז ב-${d}.`,
+  localClimate: "התאמה למזג האוויר המקומי",
+  localClimateHint: "מי שרגיל לקור מרגיש 12° כנעים, ומי שרגיל לחום מרגיש אותם כקרים. Onion משווה לשבוע האחרון באותו מקום.",
   warmest: "הכי חם",
   rain: "גשם",
   at: (time: string, place: string) => `ב-${time}, ${place}`,
@@ -112,7 +134,8 @@ const he = {
   how: [
     "לכל מקום בלו״ז, Onion מבקש מכל מקורות התחזית את השעות שבהן תהיה שם, ולוקח את הערך האמצעי בכל שעה. ככה תחזית אחת מוזרה לא מושכת את כל ההמלצה.",
     "השעה הכי חמה קובעת מה לובשים למטה, והשעה הכי קרה קובעת כמה שכבות עולות מעל. כשהפער גדול, השכבות הן כאלה שאפשר להוריד.",
-    "הסף מחושב לפי הטמפרטורה המורגשת ומכוון לאקלים ים־תיכוני. אם תמיד קר לך או חם לך, אפשר לכוון את זה למעלה.",
+    "הכול מחושב לפי הטמפרטורה המורגשת, שכבר כוללת רוח ולחות. הסף מתכייל לפי מה שהיה באותו מקום בשבוע האחרון, ואם תמיד קר לך או חם לך, אפשר לכוון גם את הדיאל.",
+    "רוח וגשם מקבלים כללים משלהם: משבים מעל 40 קמ״ש מוסיפים שכבה שעוצרת רוח ומבטלים את המטרייה. גשם מעל 50% או מעל מ״מ אחד מחליף לנעליים סגורות, וגשם עם רוח או גשם חזק מוסיף מעיל גשם עם כובע.",
   ],
   sourcesTitle: "מקורות התחזית",
   sourceOn: "פעיל",
@@ -135,7 +158,14 @@ type Copy = Omit<typeof he, "dir"> & { dir: "rtl" | "ltr" };
 const en: Copy = {
   dir: "ltr",
   tagline: "What to wear, from the forecast and your plan",
-  tabs: { outfit: "Outfit", plan: "Plan", settings: "Settings" },
+  tabs: { outfit: "Outfit", plan: "Plan", how: "How it works", settings: "Settings" },
+  howLink: "How is this worked out?",
+  feelsAir: (f, a) => `Feels ${f} · air ${a}`,
+  feelsShort: "Feels",
+  airShort: "Air",
+  thresholdsTitle: "How many layers",
+  thresholdHead: ["Coldest hour feels", "On top"],
+  rulesTitle: "Wind, rain and sun",
   editPlan: "Edit plan",
   onboardTitle: "Where are you starting today?",
   onboardBody: "Onion needs a place to read the forecast. Share your location or search for a city.",
@@ -182,7 +212,7 @@ const en: Copy = {
   },
   topName: { tank: "Tank top", tee: "T-shirt", long: "Long sleeves" },
   bottomName: { shorts: "Shorts", pants: "Long pants" },
-  layer: { overshirt: "a light layer", sweater: "a sweatshirt", jacket: "a jacket", coat: "a coat" },
+  layer: { overshirt: "a light layer", sweater: "a sweatshirt", windbreaker: "a windbreaker", jacket: "a jacket", raincoat: "a raincoat", coat: "a coat" },
 
   and: (items) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`),
   noLayers: "Nothing on top. That's it.",
@@ -196,10 +226,25 @@ const en: Copy = {
     sunscreen: "sunscreen",
     scarf: "scarf",
     beanie: "beanie",
+    gloves: "gloves",
   },
   slot: { top: "Underneath", layers: "Layers", bottom: "Bottoms", shoes: "Shoes", extras: "Don't forget" },
   none: "None",
   coldest: "Coldest",
+  windLabel: "Wind",
+  gustLabel: "Wind (gusts)",
+  rainLabel: "Rain",
+  calm: "Calm",
+  gusts: (w) => `Gusts up to ${w}`,
+  rainAmount: (p, mm) => `${p}% · ${mm}`,
+  rainWindNote: (t) => `Rain and wind around ${t}: a hooded raincoat beats an umbrella.`,
+  rainNote: (t, p, mm) => `Rain around ${t}, up to ${p}% and about ${mm}.`,
+  windNote: (t, w) => `Strong wind around ${t}, gusts up to ${w}. Wear something windproof on the outside.`,
+  snowNote: "Snow expected: boots, gloves and a hat.",
+  climateNote: (b, d, colder) =>
+    `Tuned to the place: last week here averaged ${b}, so ${colder ? "cold bites less" : "cold bites more"} and thresholds shift by ${d}.`,
+  localClimate: "Adjust to local weather",
+  localClimateHint: "If you're used to cold, 12° feels mild; if you're used to heat, it feels cold. Onion compares with the past week at the same place.",
   warmest: "Warmest",
   rain: "Rain",
   at: (time, place) => `at ${time}, ${place}`,
@@ -238,7 +283,8 @@ const en: Copy = {
   how: [
     "For each place on your plan, Onion asks every forecast source for the hours you'll be there and takes the middle value for each hour. One odd forecast can't drag the whole answer.",
     "The warmest hour decides what goes underneath. The coldest hour decides how many layers go on top. When the gap is wide, those are layers you can take off.",
-    "It works from feels-like temperature, tuned for a Mediterranean climate. If you always run cold or warm, set that above.",
+    "Everything runs on feels-like temperature, which already folds in wind and humidity. Thresholds adjust to what the past week was like at the same place, and the dial covers whether you run cold or warm.",
+    "Wind and rain get rules of their own: gusts over 40 km/h add a windproof outer layer and rule out the umbrella. Rain over 50% or over 1 mm switches to closed shoes, and rain with wind, or heavy rain, adds a hooded raincoat.",
   ],
   sourcesTitle: "Forecast sources",
   sourceOn: "On",
@@ -278,6 +324,26 @@ export const deg = (n: number, unit: Unit = "c") => `${Math.round(unit === "f" ?
 
 /** A temperature difference, e.g. the ±3° dial offset or the spread between sources */
 export const degDiff = (n: number, unit: Unit = "c") => `${Math.round(unit === "f" ? (n * 9) / 5 : n)}°`;
+
+/** Wind in km/h, or mph with °F */
+export const windFmt = (kmh: number, unit: Unit = "c") =>
+  unit === "f" ? `${Math.round(kmh / 1.609)} mph` : `${Math.round(kmh)} km/h`;
+
+/** Rain in mm, or inches with °F */
+export const rainFmt = (mm: number, unit: Unit = "c") =>
+  unit === "f" ? `${(mm / 25.4).toFixed(mm < 2.5 ? 2 : 1)} in` : `${mm < 1 ? mm.toFixed(1) : Math.round(mm)} mm`;
+
+/** The weather sentence that follows the outfit: rain, wind, snow */
+export const weatherNote = (c: Copy, o: Outfit, fmt: (t: number) => string, unit: Unit = "c") => {
+  const notes: string[] = [];
+  if (o.snow) notes.push(c.snowNote);
+  if (o.rain && (o.rain.chance >= 40 || o.rain.total >= 1)) {
+    if (o.windy && o.layers.includes("raincoat")) notes.push(c.rainWindNote(fmt(o.rain.from)));
+    else notes.push(c.rainNote(fmt(o.rain.from), Math.round(o.rain.chance), rainFmt(o.rain.total, unit)));
+  }
+  if (o.windy && !(o.rain && o.layers.includes("raincoat"))) notes.push(c.windNote(fmt(o.windiest.t), windFmt(o.windiest.value, unit)));
+  return notes.join(" ");
+};
 
 /** The one-paragraph answer under the headline */
 export const outfitSentence = (c: Copy, o: Outfit, fmt: (t: number) => string, unit: Unit = "c") => {

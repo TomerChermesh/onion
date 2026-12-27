@@ -83,6 +83,26 @@ const Art: Record<string, ReactNode> = {
       <path d="M33 60 H45 M55 60 H67" stroke="rgba(0,0,0,0.3)" strokeWidth={1.6} strokeLinecap="round" />
     </>
   ),
+  windbreaker: (
+    <>
+      <path d="M38 14 Q50 2 62 14 L58 20 Q50 14 42 20Z" fill="#2F7F84" {...stroke} />
+      <path d="M29 17 L41 11 Q50 16 59 11 L71 17 L92 72 L80 77 L71 46 L71 90 L29 90 L29 46 L20 77 L8 72 Z" fill="#3A9AA0" {...stroke} />
+      <path d="M50 16 V90" stroke="rgba(0,0,0,0.28)" strokeWidth={1.6} />
+      <path d="M29 56 H71 M14 62 L24 66 M86 62 L76 66" stroke="rgba(255,255,255,0.35)" strokeWidth={2.5} />
+      <path d="M44 20 V30 M56 20 V30" stroke="#FFFBF4" strokeWidth={1.4} strokeLinecap="round" />
+    </>
+  ),
+  raincoat: (
+    <>
+      <path d="M36 16 Q50 -2 64 16 L60 22 Q50 14 40 22Z" fill="#D9A400" {...stroke} />
+      <path d="M30 16 L41 9 Q50 14 59 9 L70 16 L92 74 L80 79 L71 46 L74 96 L26 96 L29 46 L20 79 L8 74 Z" fill="#F2C230" {...stroke} />
+      {[38, 54, 70].map((y) => (
+        <rect key={y} x={46} y={y} width={8} height={3} rx={1.5} fill="#2A1F17" opacity={0.7} />
+      ))}
+      <path d="M32 80 H43 M57 80 H68" stroke="rgba(0,0,0,0.3)" strokeWidth={1.6} strokeLinecap="round" />
+      <path d="M44 22 V32 M56 22 V32" stroke="#2A1F17" strokeWidth={1.4} strokeLinecap="round" opacity={0.6} />
+    </>
+  ),
   coat: (
     <>
       <path d="M30 14 L41 7 Q50 12 59 7 L70 14 L92 74 L80 79 L71 46 L74 96 L26 96 L29 46 L20 79 L8 74 Z" fill={C.coat} {...stroke} />
@@ -116,7 +136,11 @@ const Art: Record<string, ReactNode> = {
     <>
       {[30, 68].map((x, i) => (
         <g key={x} transform={`rotate(${i ? 8 : -8} ${x} 50)`}>
-          <path d={`M${x - 13} 30 Q${x - 13} 10 ${x} 10 Q${x + 13} 10 ${x + 13} 30 L${x + 12} 80 Q${x} 92 ${x - 12} 80 Z`} fill="#F3EEE4" {...stroke} />
+          <path
+            d={`M${x - 13} 30 Q${x - 13} 10 ${x} 10 Q${x + 13} 10 ${x + 13} 30 L${x + 12} 80 Q${x} 92 ${x - 12} 80 Z`}
+            fill="#F3EEE4"
+            {...stroke}
+          />
           <path d={`M${x - 7} 34 Q${x} 26 ${x + 7} 34 V62 Q${x} 68 ${x - 7} 62Z`} fill="#E1D8C8" />
           {[38, 45, 52].map((y) => (
             <path key={y} d={`M${x - 6} ${y} L${x + 6} ${y + 3} M${x + 6} ${y} L${x - 6} ${y + 3}`} stroke={C.red} strokeWidth={1.4} />
@@ -129,7 +153,11 @@ const Art: Record<string, ReactNode> = {
     <>
       {[32, 68].map((x, i) => (
         <g key={x} transform={`rotate(${i ? 7 : -7} ${x} 50)`}>
-          <path d={`M${x - 11} 26 Q${x - 12} 8 ${x} 8 Q${x + 12} 8 ${x + 11} 26 L${x + 10} 80 Q${x} 94 ${x - 10} 80 Z`} fill={C.red} {...stroke} />
+          <path
+            d={`M${x - 11} 26 Q${x - 12} 8 ${x} 8 Q${x + 12} 8 ${x + 11} 26 L${x + 10} 80 Q${x} 94 ${x - 10} 80 Z`}
+            fill={C.red}
+            {...stroke}
+          />
           <path d={`M${x} 22 L${x - 11} 46 M${x} 22 L${x + 11} 46`} stroke="#F3EEE4" strokeWidth={3.5} strokeLinecap="round" />
         </g>
       ))}
@@ -187,6 +215,20 @@ const Art: Record<string, ReactNode> = {
       <path d="M22 30 Q50 21 78 30" fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth={2} />
     </>
   ),
+  gloves: (
+    <>
+      {[30, 68].map((x, i) => (
+        <g key={x} transform={`rotate(${i ? 10 : -10} ${x} 55)`}>
+          <path
+            d={`M${x - 12} 90 V52 Q${x - 12} 42 ${x - 6} 42 V24 Q${x - 6} 19 ${x - 2} 19 Q${x + 2} 19 ${x + 2} 24 V40 V20 Q${x + 2} 15 ${x + 6} 15 Q${x + 10} 15 ${x + 10} 20 V44 Q${x + 14} 40 ${x + 16} 46 L${x + 12} 62 V90 Z`}
+            fill="#5E6B3A"
+            {...stroke}
+          />
+          <rect x={x - 13} y={80} width={26} height={10} rx={3} fill="#4D5930" />
+        </g>
+      ))}
+    </>
+  ),
   beanie: (
     <>
       <path d="M18 70 Q18 24 50 24 Q82 24 82 70Z" fill={C.red} {...stroke} />
@@ -199,9 +241,27 @@ const Art: Record<string, ReactNode> = {
 
 // A fixed, slightly uneven tilt per item, so the layout feels placed by hand
 const TILT: Record<string, number> = {
-  tank: -3, tee: -3, long: -2, overshirt: 3, sweater: -2, jacket: 2, coat: 3,
-  shorts: 2, pants: -1, sneakers: -4, flipflops: 3, boots: -3,
-  umbrella: 14, sunglasses: -8, cap: 6, sunscreen: 12, scarf: -6, beanie: 5,
+  tank: -3,
+  tee: -3,
+  long: -2,
+  overshirt: 3,
+  sweater: -2,
+  jacket: 2,
+  coat: 3,
+  windbreaker: -2,
+  raincoat: 3,
+  gloves: -5,
+  shorts: 2,
+  pants: -1,
+  sneakers: -4,
+  flipflops: 3,
+  boots: -3,
+  umbrella: 14,
+  sunglasses: -8,
+  cap: 6,
+  sunscreen: 12,
+  scarf: -6,
+  beanie: 5,
 };
 
 const Item = ({ kind, label, size, delay }: { kind: string; label: string; size: "lg" | "md" | "sm"; delay: number }) => (

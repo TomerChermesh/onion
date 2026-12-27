@@ -1,9 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { TbCalendarEvent, TbCurrentLocation, TbLoader2, TbPlus, TbRefresh, TbRoute, TbSettings, TbShirt } from "react-icons/tb";
+import {
+  TbCalendarEvent,
+  TbCurrentLocation,
+  TbInfoCircle,
+  TbLoader2,
+  TbPlus,
+  TbRefresh,
+  TbRoute,
+  TbSettings,
+  TbShirt,
+} from "react-icons/tb";
 import { AppConfig, ForecastResponse, SourceId } from "../shared/types";
 import { DayFlip, FeelDial } from "./components/Controls";
 import { DayTimeline } from "./components/DayTimeline";
 import { Footer } from "./components/Footer";
+import { How } from "./components/How";
 import { Logo } from "./components/OnionMark";
 import { Onboarding } from "./components/Onboarding";
 import { Result } from "./components/Result";
@@ -12,9 +23,24 @@ import { StopRow } from "./components/StopRow";
 import { MergedHour, mergePoint } from "./lib/aggregate";
 import { fetchConfig, fetchForecast, reversePlace, searchPlaces } from "./lib/api";
 import { disconnectCalendar, hhmm, readDayEvents } from "./lib/calendar";
-import { COPY, degDiff, SOURCE_NAMES } from "./lib/i18n";
-import { clearSaved, Day, dayStart, defaultStops, freshSaved, loadSaved, newId, Place, save, Saved, sortStops, Stop, stopRange, Tab } from "./lib/plan";
-import { recommend } from "./lib/recommend";
+import { COPY, deg, degDiff, SOURCE_NAMES } from "./lib/i18n";
+import {
+  clearSaved,
+  Day,
+  dayStart,
+  defaultStops,
+  freshSaved,
+  loadSaved,
+  newId,
+  Place,
+  save,
+  Saved,
+  sortStops,
+  Stop,
+  stopRange,
+  Tab,
+} from "./lib/plan";
+import { localAdjust, recommend } from "./lib/recommend";
 
 const MAX_STOPS = 6;
 const pointKey = (s: { lat: number; lon: number }) => `${s.lat.toFixed(2)},${s.lon.toFixed(2)}`;
@@ -25,7 +51,7 @@ type Load = { status: "loading" } | { status: "error" } | { status: "ok"; data: 
 // The page tint follows the day: warm light for a one-layer day, cooler for a coat day
 const TINT = ["#FBE6CC", "#F7F1E6", "#EEF0EA", "#E4ECEF"];
 
-const TABS: Tab[] = ["outfit", "plan", "settings"];
+const TABS: Tab[] = ["outfit", "plan", "how", "settings"];
 const tabFromHash = (): Tab => {
   const h = window.location.hash.slice(1) as Tab;
   return TABS.includes(h) ? h : "outfit";
@@ -51,7 +77,9 @@ export const App = () => {
     document.documentElement.dir = c.dir;
   }, [lang, c.dir]);
   useEffect(() => {
-    fetchConfig().then(setConfig).catch(() => setConfig({ googleClientId: null, sources: ["open-meteo", "met-norway"] }));
+    fetchConfig()
+      .then(setConfig)
+      .catch(() => setConfig({ googleClientId: null, sources: ["open-meteo", "met-norway"] }));
   }, []);
 
   const go = (t: Tab) => {
@@ -107,14 +135,27 @@ export const App = () => {
         // An hour counts if any part of it falls inside the stop
         return { stop: s, hours: all.filter((h) => h.t + 3600 > from && h.t < to) };
       }),
-    [ordered, merged, day]
+    [ordered, merged, day],
   );
   const withHours = useMemo(
     () => stopHours.filter((x) => x.hours?.length).map((x) => ({ name: x.stop.name, hours: x.hours! })),
-    [stopHours]
+    [stopHours],
   );
 
-  const outfit = useMemo(() => recommend(withHours, feel), [withHours, feel]);
+  // What people at these places are used to, from the past week there
+  const baseline = useMemo(() => {
+    if (load.status !== "ok") return null;
+    const values = load.data.points.map((p) => p.baseline).filter((b): b is number => b != null);
+    return values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
+  }, [load]);
+  const climate = saved.localClimate ? localAdjust(baseline) : 0;
+  const climateNote =
+    saved.localClimate && baseline != null && Math.abs(climate) >= 0.5
+      ? // Isolate the signed number so it doesn't flip around in Hebrew text
+        c.climateNote(deg(baseline, unit), `\u2066${climate > 0 ? "+" : "−"}${degDiff(Math.abs(climate), unit)}\u2069`, climate > 0)
+      : null;
+
+  const outfit = useMemo(() => recommend(withHours, feel, climate), [withHours, feel, climate]);
 
   const notes = useMemo(() => {
     const list: string[] = [];
@@ -123,10 +164,12 @@ export const App = () => {
     load.data.points.forEach((p) => p.sources.forEach((s) => !s.ok && down.add(s.id)));
     down.forEach((id) => list.push(c.sourceDown(SOURCE_NAMES[id])));
     if (outfit && outfit.spread >= 3) list.push(c.disagree);
+    if (climateNote) list.push(climateNote);
     return list;
-  }, [load, outfit, c]);
+  }, [load, outfit, c, climateNote]);
 
-  const sourceCount = load.status === "ok" ? new Set(load.data.points.flatMap((p) => p.sources.filter((s) => s.ok).map((s) => s.id))).size : 0;
+  const sourceCount =
+    load.status === "ok" ? new Set(load.data.points.flatMap((p) => p.sources.filter((s) => s.ok).map((s) => s.id))).size : 0;
 
   // ----- Plan edits -----
 
@@ -141,7 +184,12 @@ export const App = () => {
     const [h, m] = from.split(":").map(Number);
     const to = `${String(Math.min(h + 3, 23)).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
     const place = saved.home ?? last;
-    update({ stops: [...stops, { id: newId(), name: place.name, detail: place.detail, lat: place.lat, lon: place.lon, from, to: to <= from ? "23:30" : to }] });
+    update({
+      stops: [
+        ...stops,
+        { id: newId(), name: place.name, detail: place.detail, lat: place.lat, lon: place.lon, from, to: to <= from ? "23:30" : to },
+      ],
+    });
   };
 
   /** A new default place also moves the stops that were still sitting at the old one */
@@ -155,7 +203,7 @@ export const App = () => {
           ? s.stops.map((x) => (!x.fromCalendar && s.home && samePlace(x, s.home) ? { ...x, ...home } : x))
           : defaultStops(home),
       })),
-    []
+    [],
   );
 
   const geolocate = useCallback(
@@ -173,10 +221,10 @@ export const App = () => {
           setBusy(null);
           if (!quiet) setMessage(c.locationDenied);
         },
-        { maximumAge: 10 * 60 * 1000, timeout: 10000 }
+        { maximumAge: 10 * 60 * 1000, timeout: 10000 },
       );
     },
-    [c, lang]
+    [c, lang],
   );
 
   /** Move the first stop you added by hand to where you are */
@@ -189,7 +237,7 @@ export const App = () => {
           return { ...s, stops: s.stops.map((x) => (x.id === first.id ? { ...x, ...p } : x)) };
         });
       }, quiet),
-    [geolocate]
+    [geolocate],
   );
 
   // First run asks for the location right away; "Start from my location each time" does it on every load
@@ -223,13 +271,26 @@ export const App = () => {
           missed.push(e.title);
           continue;
         }
-        found.push({ id: newId(), name: e.title, detail: place.name, lat: place.lat, lon: place.lon, from: hhmm(e.start), to: hhmm(e.end), fromCalendar: true });
+        found.push({
+          id: newId(),
+          name: e.title,
+          detail: place.name,
+          lat: place.lat,
+          lon: place.lon,
+          from: hhmm(e.start),
+          to: hhmm(e.end),
+          fromCalendar: true,
+        });
       }
       if (found.length) {
         // Calendar events replace earlier calendar stops but keep the ones you added by hand
         setSaved((s) => ({ ...s, stops: [...s.stops.filter((x) => !x.fromCalendar), ...found].slice(0, MAX_STOPS) }));
       }
-      setMessage([found.length ? c.calAdded(found.length) : c.calNone, missed.length ? c.calSkipped(missed.join(", ")) : ""].filter(Boolean).join(" "));
+      setMessage(
+        [found.length ? c.calAdded(found.length) : c.calNone, missed.length ? c.calSkipped(missed.join(", ")) : ""]
+          .filter(Boolean)
+          .join(" "),
+      );
     } catch {
       setMessage(c.calError);
     } finally {
@@ -245,6 +306,7 @@ export const App = () => {
   const navItems: { id: Tab; label: string; icon: React.ReactNode }[] = [
     { id: "outfit", label: c.tabs.outfit, icon: <TbShirt aria-hidden /> },
     { id: "plan", label: c.tabs.plan, icon: <TbRoute aria-hidden /> },
+    { id: "how", label: c.tabs.how, icon: <TbInfoCircle aria-hidden /> },
     { id: "settings", label: c.tabs.settings, icon: <TbSettings aria-hidden /> },
   ];
 
@@ -255,9 +317,17 @@ export const App = () => {
   );
 
   return (
-    <div className="min-h-screen pb-20 transition-colors duration-700 md:pb-0" style={{ backgroundColor: tab === "settings" ? "#F2EDE3" : tint }}>
+    <div
+      className="min-h-screen pb-20 transition-colors duration-700 md:pb-0"
+      style={{ backgroundColor: tab === "settings" ? "#F2EDE3" : tint }}
+    >
       <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 pt-5 sm:px-8 sm:pt-7">
-        <button type="button" onClick={() => go("outfit")} className="flex items-center gap-4 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-copper" aria-label="Onion">
+        <button
+          type="button"
+          onClick={() => go("outfit")}
+          className="flex items-center gap-4 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-copper"
+          aria-label="Onion"
+        >
           <Logo />
           <span className="hidden text-[15px] text-ink/60 lg:inline">{c.tagline}</span>
         </button>
@@ -280,7 +350,7 @@ export const App = () => {
       </header>
 
       <main className="mx-auto max-w-6xl px-5 sm:px-8">
-        {tab !== "settings" && needsPlace && (
+        {(tab === "outfit" || tab === "plan") && needsPlace && (
           <Onboarding c={c} lang={lang} busy={busy === "locate"} message={message} onLocate={() => geolocate(setHome)} onPick={setHome} />
         )}
 
@@ -306,10 +376,10 @@ export const App = () => {
                 </p>
               )}
               {load.status === "ok" && !outfit && <p className="py-16 text-[18px] text-ink/70">{c.noHours}</p>}
-              {outfit && <Result outfit={outfit} c={c} notes={notes} unit={unit} />}
+              {outfit && <Result outfit={outfit} c={c} notes={notes} unit={unit} onHow={() => go("how")} />}
             </section>
 
-            <DayTimeline stops={withHours} feel={feel} unit={unit} c={c} />
+            <DayTimeline stops={withHours} feel={feel} climate={climate} unit={unit} c={c} />
 
             <div className="pb-14">
               <button type="button" onClick={() => go("plan")} className={`${button} bg-ink text-paper hover:bg-ink/90`}>
@@ -335,12 +405,28 @@ export const App = () => {
             </div>
 
             <div className="mt-5 flex flex-wrap gap-2">
-              <button type="button" onClick={() => locateFirstStop()} disabled={busy !== null} className={`${button} bg-card text-ink shadow-sm hover:bg-white`}>
+              <button
+                type="button"
+                onClick={() => locateFirstStop()}
+                disabled={busy !== null}
+                className={`${button} bg-card text-ink shadow-sm hover:bg-white`}
+              >
                 {busy === "locate" ? <TbLoader2 className="animate-spin" aria-hidden /> : <TbCurrentLocation aria-hidden />}
                 {busy === "locate" ? c.locating : c.useLocation}
               </button>
-              <button type="button" onClick={importCalendar} disabled={busy !== null} className={`${button} bg-card text-ink shadow-sm hover:bg-white`}>
-                {busy === "calendar" ? <TbLoader2 className="animate-spin" aria-hidden /> : saved.calendarLinked ? <TbRefresh aria-hidden /> : <TbCalendarEvent aria-hidden />}
+              <button
+                type="button"
+                onClick={importCalendar}
+                disabled={busy !== null}
+                className={`${button} bg-card text-ink shadow-sm hover:bg-white`}
+              >
+                {busy === "calendar" ? (
+                  <TbLoader2 className="animate-spin" aria-hidden />
+                ) : saved.calendarLinked ? (
+                  <TbRefresh aria-hidden />
+                ) : (
+                  <TbCalendarEvent aria-hidden />
+                )}
                 {busy === "calendar" ? c.importing : saved.calendarLinked ? c.calSync : c.importCal}
               </button>
             </div>
@@ -380,6 +466,8 @@ export const App = () => {
           </section>
         )}
 
+        {tab === "how" && <How c={c} enabled={config?.sources ?? []} unit={unit} climateNote={climateNote} />}
+
         {tab === "settings" && (
           <>
             <Settings
@@ -406,9 +494,7 @@ export const App = () => {
         )}
       </main>
 
-      {tab !== "settings" && !needsPlace && <Footer c={c} enabled={config?.sources ?? []} />}
-      {tab !== "settings" && needsPlace && <Footer c={c} enabled={config?.sources ?? []} compact />}
-      {tab === "settings" && <Footer c={c} enabled={config?.sources ?? []} compact />}
+      <Footer c={c} />
 
       {/* Phone tab bar, within thumb reach */}
       <nav
@@ -423,7 +509,11 @@ export const App = () => {
             aria-current={tab === n.id ? "page" : undefined}
             className={`flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[12px] font-medium transition-colors ${tab === n.id ? "text-ink" : "text-ink/50"}`}
           >
-            <span className={`grid h-8 w-14 place-items-center rounded-full text-[21px] transition-colors ${tab === n.id ? "bg-peel/35" : ""}`}>{n.icon}</span>
+            <span
+              className={`grid h-8 w-14 place-items-center rounded-full text-[21px] transition-colors ${tab === n.id ? "bg-peel/35" : ""}`}
+            >
+              {n.icon}
+            </span>
             {n.label}
           </button>
         ))}

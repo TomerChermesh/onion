@@ -35,7 +35,10 @@ export const DayFlip = ({ value, onChange, c }: { value: Day; onChange: (d: Day)
       }`}
     >
       {/* Stars come out at night */}
-      <span aria-hidden className={`pointer-events-none absolute inset-0 transition-opacity duration-500 ${night ? "opacity-100" : "opacity-0"}`}>
+      <span
+        aria-hidden
+        className={`pointer-events-none absolute inset-0 transition-opacity duration-500 ${night ? "opacity-100" : "opacity-0"}`}
+      >
         <span className="absolute start-[12%] top-[14%] h-1 w-1 rounded-full bg-white/70" />
         <span className="absolute start-[26%] bottom-[12%] h-0.5 w-0.5 rounded-full bg-white/60" />
         <span className="absolute start-[42%] top-[12%] h-0.5 w-0.5 rounded-full bg-white/80" />
@@ -46,8 +49,16 @@ export const DayFlip = ({ value, onChange, c }: { value: Day; onChange: (d: Day)
           night ? "start-[50%] bg-[#E7ECF8]" : "start-1.5 bg-[#FFF6E4]"
         }`}
       />
-      {option("today", c.today, <TbSun className={`text-[20px] transition-transform duration-500 ${night ? "" : "rotate-90 text-copper"}`} aria-hidden />)}
-      {option("tomorrow", c.tomorrow, <TbMoon className={`text-[19px] transition-transform duration-500 ${night ? "-rotate-12 text-[#3D4C80]" : ""}`} aria-hidden />)}
+      {option(
+        "today",
+        c.today,
+        <TbSun className={`text-[20px] transition-transform duration-500 ${night ? "" : "rotate-90 text-copper"}`} aria-hidden />,
+      )}
+      {option(
+        "tomorrow",
+        c.tomorrow,
+        <TbMoon className={`text-[19px] transition-transform duration-500 ${night ? "-rotate-12 text-[#3D4C80]" : ""}`} aria-hidden />,
+      )}
     </div>
   );
 };
@@ -115,7 +126,10 @@ export const FeelDial = ({ value, onChange, c, unit }: { value: Feel; onChange: 
         >
           <span className="absolute left-1/2 top-[6px] h-3 w-1.5 -translate-x-1/2 rounded-full bg-ink" />
         </div>
-        <span aria-hidden className="pointer-events-none absolute inset-0 grid place-items-center pt-2 text-[13px] font-semibold tabular-nums text-ink/70">
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-0 grid place-items-center pt-2 text-[13px] font-semibold tabular-nums text-ink/70"
+        >
           {OFFSET_LABEL(value, unit)}
         </span>
       </div>

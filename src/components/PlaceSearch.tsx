@@ -5,17 +5,7 @@ import { searchPlaces } from "../lib/api";
 import { Copy } from "../lib/i18n";
 import { Lang } from "../lib/plan";
 
-export const PlaceSearch = ({
-  value,
-  lang,
-  c,
-  onPick,
-}: {
-  value: string;
-  lang: Lang;
-  c: Copy;
-  onPick: (p: GeoPlace) => void;
-}) => {
+export const PlaceSearch = ({ value, lang, c, onPick }: { value: string; lang: Lang; c: Copy; onPick: (p: GeoPlace) => void }) => {
   const [text, setText] = useState(value);
   const [open, setOpen] = useState(false);
   const [results, setResults] = useState<GeoPlace[] | null>(null);
@@ -82,7 +72,11 @@ export const PlaceSearch = ({
         className="h-11 w-full rounded-xl border border-ink/15 bg-card ps-9 pe-3 text-[16px] font-medium text-ink outline-none transition focus:border-copper focus:ring-2 focus:ring-copper/25"
       />
       {showList && (
-        <ul id={listId} role="listbox" className="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-xl border border-ink/10 bg-card shadow-lg">
+        <ul
+          id={listId}
+          role="listbox"
+          className="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-xl border border-ink/10 bg-card shadow-lg"
+        >
           {results!.length === 0 && <li className="px-3 py-2.5 text-[15px] text-ink/60">{c.noPlaces}</li>}
           {results!.map((p, i) => (
             <li key={`${p.lat},${p.lon},${i}`} role="option" aria-selected={i === active}>

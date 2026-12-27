@@ -7,7 +7,10 @@ export const Choice = <T extends string>({
 }: {
   label: string;
   value: T;
-  options: [{ value: T; label: string; lang?: string; dir?: "ltr" | "rtl" }, { value: T; label: string; lang?: string; dir?: "ltr" | "rtl" }];
+  options: [
+    { value: T; label: string; lang?: string; dir?: "ltr" | "rtl" },
+    { value: T; label: string; lang?: string; dir?: "ltr" | "rtl" },
+  ];
   onChange: (v: T) => void;
 }) => {
   const second = value === options[1].value;

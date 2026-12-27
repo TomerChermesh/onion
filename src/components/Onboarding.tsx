@@ -20,7 +20,10 @@ export const Onboarding = ({
   onLocate: () => void;
   onPick: (p: Place) => void;
 }) => (
-  <section className="relative mx-auto mt-10 max-w-2xl overflow-hidden rounded-[28px] bg-[#EADFCB] px-6 pb-36 pt-10 sm:mt-16 sm:px-10" aria-labelledby="onboard-title">
+  <section
+    className="relative mx-auto mt-10 max-w-2xl overflow-hidden rounded-[28px] bg-[#EADFCB] px-6 pb-36 pt-10 sm:mt-16 sm:px-10"
+    aria-labelledby="onboard-title"
+  >
     <h1 id="onboard-title" className="text-balance text-[2.3rem] font-bold leading-[1.05] tracking-tight text-ink sm:text-[3rem]">
       {c.onboardTitle}
     </h1>

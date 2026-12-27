@@ -18,7 +18,7 @@ interface GoogleHour {
   temperature?: { degrees?: number };
   feelsLikeTemperature?: { degrees?: number };
   precipitation?: { probability?: { percent?: number }; qpf?: { quantity?: number } };
-  wind?: { speed?: { value?: number } };
+  wind?: { speed?: { value?: number }; gust?: { value?: number } };
   uvIndex?: number;
   weatherCondition?: { type?: string };
 }
@@ -55,6 +55,7 @@ export const fetchGoogleWeather = async (lat: number, lon: number, key: string):
         pop: h.precipitation?.probability?.percent ?? null,
         precip: h.precipitation?.qpf?.quantity ?? null,
         wind: h.wind?.speed?.value ?? null,
+        gust: h.wind?.gust?.value ?? null,
         uv: h.uvIndex ?? null,
         sky: skyFromType(h.weatherCondition?.type ?? "CLOUDY"),
       });

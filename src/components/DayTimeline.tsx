@@ -1,6 +1,6 @@
-import { TbUmbrella } from "react-icons/tb";
+import { TbDroplet, TbUmbrella, TbWind } from "react-icons/tb";
 import { MergedHour } from "../lib/aggregate";
-import { Copy, deg } from "../lib/i18n";
+import { Copy, deg, windFmt } from "../lib/i18n";
 import { Feel, fmtHour, Unit } from "../lib/plan";
 import { Layer, recommend } from "../lib/recommend";
 import { SkyIcon } from "./SkyIcon";
@@ -18,7 +18,7 @@ const segmentsOf = (stops: { name: string; hours: MergedHour[] }[]): Segment[] =
     const parts = Math.ceil(s.hours.length / 4);
     const size = Math.ceil(s.hours.length / parts);
     return Array.from({ length: parts }, (_, i) => ({ stop: s.name, hours: s.hours.slice(i * size, (i + 1) * size) })).filter(
-      (x) => x.hours.length
+      (x) => x.hours.length,
     );
   });
 
@@ -27,11 +27,13 @@ const SEVERITY = ["clear", "partly", "cloudy", "fog", "drizzle", "rain", "snow",
 export const DayTimeline = ({
   stops,
   feel,
+  climate,
   unit,
   c,
 }: {
   stops: { name: string; hours: MergedHour[] }[];
   feel: Feel;
+  climate: number;
   unit: Unit;
   c: Copy;
 }) => {
@@ -40,18 +42,18 @@ export const DayTimeline = ({
 
   // Layers only come off from the outside and go back on in the same order,
   // so each stretch wears the first N of the day's layers
-  const dayLayers = recommend(stops, feel)?.layers ?? [];
+  const dayLayers = recommend(stops, feel, climate)?.layers ?? [];
   let prev: Layer[] | null = null;
   let prevWet = false;
 
   const rows = segments.map((seg) => {
-    const o = recommend([{ name: seg.stop, hours: seg.hours }], feel)!;
+    const o = recommend([{ name: seg.stop, hours: seg.hours }], feel, climate)!;
     const worn = dayLayers.slice(0, Math.min(o.layers.length, dayLayers.length));
     const feels = seg.hours.map((h) => h.feels);
     const sky = seg.hours.reduce((worst, h) => (SEVERITY.indexOf(h.sky) > SEVERITY.indexOf(worst.sky) ? h : worst), seg.hours[0]);
     const wet = o.extras.includes("umbrella");
 
-    const actions: { text: string; kind: "on" | "off" | "same" | "wet" }[] = [];
+    const actions: { text: string; kind: "on" | "off" | "same" | "wet" | "rain" | "wind" }[] = [];
     if (prev === null) {
       actions.push({ text: worn.length ? c.startWith(c.and(worn.map((l) => c.layer[l]))) : c.startBare, kind: "same" });
     } else {
@@ -64,6 +66,9 @@ export const DayTimeline = ({
     }
     if (wet && !prevWet) actions.push({ text: c.umbrellaOut, kind: "wet" });
     if (!actions.length) actions.push({ text: c.noChange, kind: "same" });
+    // Weather worth knowing about in this stretch, shown after what to do
+    if (o.rain && o.rain.chance >= 40) actions.push({ text: c.rainUpTo(Math.round(o.rain.chance)), kind: "rain" });
+    if (o.windiest.value >= 40) actions.push({ text: c.gusts(windFmt(o.windiest.value, unit)), kind: "wind" });
 
     prev = worn;
     prevWet = wet;
@@ -105,10 +110,14 @@ export const DayTimeline = ({
                         ? "bg-[#F7E0C8] text-[#8A4A16]"
                         : a.kind === "wet"
                           ? "bg-[#EAD3DC] text-redonion"
-                          : "bg-ink/[0.06] text-ink/75"
+                          : a.kind === "rain" || a.kind === "wind"
+                            ? "border border-ink/15 text-ink/70"
+                            : "bg-ink/[0.06] text-ink/75"
                   }`}
                 >
                   {a.kind === "wet" && <TbUmbrella aria-hidden />}
+                  {a.kind === "rain" && <TbDroplet aria-hidden />}
+                  {a.kind === "wind" && <TbWind aria-hidden />}
                   {a.text}
                 </li>
               ))}

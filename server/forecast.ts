@@ -69,12 +69,17 @@ export const handleForecast = async (body: unknown, env: Env): Promise<Response>
   }
 
   const sources = enabledSources(env);
+  const now = Date.now() / 1000;
   const result: PointForecast[] = await Promise.all(
-    points.map(async ({ lat, lon }) => ({
-      lat,
-      lon,
-      sources: await Promise.all(sources.map((id) => fetchSource(id, lat, lon, env))),
-    }))
+    points.map(async ({ lat, lon }) => {
+      const results = await Promise.all(sources.map((id) => fetchSource(id, lat, lon, env)));
+      // What people here are used to: the mean temperature of the past 7 days
+      const past = results.find((r) => r.id === "open-meteo")?.hours.filter((h) => h.t < now - 3600) ?? [];
+      const baseline = past.length >= 24 ? past.reduce((sum, h) => sum + h.temp, 0) / past.length : null;
+      // Only today onwards goes to the browser
+      const since = now - 24 * 3600;
+      return { lat, lon, baseline, sources: results.map((r) => ({ ...r, hours: r.hours.filter((h) => h.t >= since) })) };
+    })
   );
   const payload: ForecastResponse = { points: result };
   return Response.json(payload);

@@ -23,6 +23,7 @@ interface MetResponse {
             air_temperature?: number;
             relative_humidity?: number;
             wind_speed?: number;
+            wind_speed_of_gust?: number;
             ultraviolet_index_clear_sky?: number;
           };
         };
@@ -53,6 +54,7 @@ export const fetchMetNorway = async (lat: number, lon: number): Promise<HourPoin
       pop: next.details.probability_of_precipitation ?? null,
       precip: next.details.precipitation_amount ?? null,
       wind: windMs == null ? null : windMs * 3.6,
+      gust: d.wind_speed_of_gust == null ? null : d.wind_speed_of_gust * 3.6,
       uv: d.ultraviolet_index_clear_sky ?? null,
       sky: skyFromSymbol(next.summary.symbol_code),
     });
