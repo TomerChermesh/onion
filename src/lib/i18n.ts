@@ -150,7 +150,10 @@ const he = {
     "Onion לא קשור ל-Google, ל-AccuWeather, ל-MET Norway או ל-Open-Meteo. Google ו-Google Calendar הם סימנים מסחריים של Google LLC. AccuWeather הוא סימן מסחרי של AccuWeather, Inc.",
   ],
   credits: "נתוני מזג האוויר מגיעים מ-Open-Meteo ומ-MET Norway ברישיון CC BY 4.0, ומ-Google Weather ומ-AccuWeather כשהם מחוברים. המקומות מ-OpenStreetMap, © התורמים שלו.",
-  madeBy: "נבנה על ידי תומר חרמש",
+  madeBy: "נבנה על ידי",
+  author: "תומר חרמש",
+  coffeeText: "Onion חינמי ובלי פרסומות. אם הוא חסך לך רטיבות, קפה עוזר להמשיך לפתח אותו.",
+  coffeeButton: "לקנות לי קפה",
   portfolio: "פורטפוליו",
   github: "קוד ב-GitHub",
 };
@@ -301,7 +304,10 @@ const en: Copy = {
     "Onion is not affiliated with Google, AccuWeather, MET Norway or Open-Meteo. Google and Google Calendar are trademarks of Google LLC. AccuWeather is a trademark of AccuWeather, Inc.",
   ],
   credits: "Weather data: Open-Meteo.com and MET Norway (CC BY 4.0), plus Google Weather and AccuWeather when connected. Places: © OpenStreetMap contributors.",
-  madeBy: "Built by Tomer Chermesh",
+  madeBy: "Built by",
+  author: "Tomer Chermesh",
+  coffeeText: "Onion is free and has no ads. If it saved you from a soaking, a coffee helps keep it going.",
+  coffeeButton: "Buy me a coffee",
   portfolio: "Portfolio",
   github: "Code on GitHub",
 };

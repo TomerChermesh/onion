@@ -1,4 +1,5 @@
 import { TbBrandGithub } from "react-icons/tb";
+import { CoffeeCard } from "./Coffee";
 import { Copy } from "../lib/i18n";
 import { Logo } from "./OnionMark";
 
@@ -6,6 +7,8 @@ export const Footer = ({ c }: { c: Copy }) => (
   <>
     <footer className="bg-ink text-paper/80">
       <div className="mx-auto max-w-6xl px-5 py-12 sm:px-8">
+        <CoffeeCard c={c} />
+
         <h2 className="text-[1.15rem] font-semibold text-paper">{c.disclaimerTitle}</h2>
         <div className="mt-3 grid gap-3 text-[14px] leading-relaxed md:grid-cols-2 md:gap-x-10">
           {c.disclaimers.map((d) => (
@@ -38,9 +41,17 @@ export const Footer = ({ c }: { c: Copy }) => (
             <span className="text-[14px]">© {new Date().getFullYear()}</span>
           </div>
           <div className="flex flex-wrap items-center gap-5 text-[15px]">
-            <a href="https://tomerchermesh.com" target="_blank" rel="noopener noreferrer" className="hover:text-paper">
-              {c.madeBy}
-            </a>
+            <span>
+              {c.madeBy}{" "}
+              <a
+                href="https://tomerchermesh.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-paper underline decoration-peel/60 underline-offset-4 hover:decoration-peel"
+              >
+                {c.author}
+              </a>
+            </span>
             <a
               href="https://github.com/TomerChermesh/onion"
               target="_blank"
