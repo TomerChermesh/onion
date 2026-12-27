@@ -1,0 +1,154 @@
+<p align="center">
+  <a href="https://onion.tomerchermesh.com"><img src="docs/banner.png" alt="Onion: how many layers today?" width="100%"></a>
+</p>
+
+<p align="center">
+  <a href="https://onion.tomerchermesh.com"><img src="https://img.shields.io/badge/live-onion.tomerchermesh.com-C8782F?style=flat-square&labelColor=2A1F17" alt="Live site"></a>
+  <img src="https://img.shields.io/badge/React_18-TypeScript-E3A453?style=flat-square&labelColor=2A1F17" alt="React 18 and TypeScript">
+  <img src="https://img.shields.io/badge/forecasts-up_to_4_sources-5E8C3A?style=flat-square&labelColor=2A1F17" alt="Up to 4 forecast sources">
+  <img src="https://img.shields.io/badge/Cloudflare-Pages-9B3354?style=flat-square&labelColor=2A1F17" alt="Cloudflare Pages">
+</p>
+
+**Onion** tells you what to wear today. Add where you'll be and when, and it reads up to four weather forecasts for each place, hour by hour. Then it answers in plain terms: short or long sleeves, how many layers, shorts or pants, flip-flops or closed shoes, and whether to bring an umbrella. A small onion character puts the outfit on so you can see it at a glance. Works in Hebrew and English.
+
+**[→ Open Onion](https://onion.tomerchermesh.com)**
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/today-desktop.png" alt="Onion's answer for a day with three stops: 'A 3-layer day', long sleeves, a sweatshirt and a jacket, with the onion character dressed to match and holding an umbrella" width="100%">
+  <br><sub><b>The answer.</b> The headline counts layers, the sentence says when you'll need them, and the coldest, warmest and wettest moments show where the advice comes from.</sub>
+</p>
+
+<table>
+  <tr>
+    <td width="62%"><img src="docs/screenshots/your-day.png" alt="The day plan: Home, Office and Dinner with Noa, each with its times, feels-like range, rain chance and an hourly strip"></td>
+    <td width="38%"><img src="docs/screenshots/mobile-he.png" alt="Onion on a phone in Hebrew, right to left"></td>
+  </tr>
+  <tr>
+    <td><sub><b>Your day.</b> Each stop gets its own forecast for the hours you're there. Search any place or address, or import timed events with a location from Google Calendar.</sub></td>
+    <td><sub><b>Hebrew and English.</b> Full right-to-left layout, built for the phone first.</sub></td>
+  </tr>
+</table>
+
+<sub>Screenshots use generated sample forecasts from local development, not live data.</sub>
+
+## Features
+
+- **👕 An outfit, not a forecast:** sleeves, layers, bottoms, shoes and extras (umbrella, sunglasses, cap, sunscreen, scarf, beanie), drawn on the onion and written out in one sentence.
+- **🧅 Layers you can take off:** the warmest hour decides what goes underneath and the coldest hour decides what goes on top. When the gap is wide, Onion says so and tells you when each extreme hits.
+- **📍 A plan with places and times:** up to six stops a day, today or tomorrow. Each one is forecast at its own location, so a morning in Tel Aviv and an evening in Jerusalem are dressed for separately.
+- **📅 Google Calendar import:** pulls that day's timed events that have a location and turns them into stops. Events are read in the browser and never stored.
+- **🌦️ Several forecasts, one answer:** Open-Meteo and MET Norway are always on, Google Weather and AccuWeather switch on when their keys are set. Onion takes the middle value per hour, and tells you when sources disagree by 3° or more or when one didn't answer.
+- **🥶 Runs cold or warm?** One switch shifts every threshold by 3°.
+- **🎨 Changes with the weather:** the page tint warms up on a one-layer day and cools down on a coat day.
+- **🔒 Private by default:** no account. Your plan stays in `localStorage`, and coordinates are rounded to about 1 km before they leave the server.
+
+## How it decides
+
+All thresholds use **feels-like** temperature and are tuned for a Mediterranean climate.
+
+| Coldest hour feels like | Layers on top |
+| :- | :- |
+| 21° and up | none |
+| 17° to 21° | a light layer |
+| 12° to 17° | a sweatshirt |
+| 7° to 12° | a sweatshirt and a jacket |
+| under 7° | a sweatshirt and a coat |
+
+- **Underneath:** tank top from 31°, T-shirt from 20°, long sleeves below that (warmest hour).
+- **Bottoms:** shorts when the warmest hour reaches 25° and the coldest stays at 18° or more (or 29° and 16°).
+- **Shoes:** closed shoes that can get wet when rain is 50% or more or adds up to 1 mm; flip-flops when the coldest hour stays at 22° or more and the warmest reaches 26°.
+- **Extras:** umbrella from 40% rain, sunglasses for sun with UV 3+, cap and sunscreen at UV 6+, scarf under 8°, beanie under 4°.
+
+The rules live in [`src/lib/recommend.ts`](src/lib/recommend.ts).
+
+## How it works
+
+```text
+React app (Vite)                         /api/* (one router, two runtimes)
+├─ Day plan in localStorage   ──fetch──▶ server/router.ts
+├─ Merge sources per hour                ├─ POST /api/forecast → Open-Meteo, MET Norway,
+├─ Outfit rules + onion SVG              │                       Google Weather*, AccuWeather*
+└─ Google Calendar (browser)             ├─ GET  /api/geocode  → OpenStreetMap Nominatim
+                                         ├─ GET  /api/reverse  → OpenStreetMap Nominatim
+                                         └─ GET  /api/config   → which sources are on
+                                                                 * only when a key is set
+```
+
+- **The API lives in `server/`** and runs unchanged in **Cloudflare Pages Functions** in production (`functions/api/[[path]].ts`) and as **Vite middleware** during `npm run dev`.
+- **Every source is normalized** to the same hourly shape (`shared/types.ts`): temperature, feels-like, rain chance and amount, wind, UV and a sky type. MET Norway has no feels-like value, so Onion computes it with the same apparent-temperature formula Open-Meteo uses.
+- **Sources fail on their own.** If one times out or errors, the others still answer and the app says which one was left out.
+- **Caching:** responses are cached at the edge for 30 minutes (90 for AccuWeather, whose free tier has a small daily quota), keyed by a ~1 km grid. AccuWeather location keys are cached for 30 days.
+- **Spending guard:** requests from other sites' pages are refused by `Origin`. For Google Weather, also set a daily quota cap in Google Cloud so a burst of traffic can't run up the bill.
+- **API keys never reach the browser.** A strict Content-Security-Policy is set in `public/_headers`.
+
+## Tech stack
+
+| Layer | Tools |
+| :- | :- |
+| Frontend | React 18, TypeScript, Vite, Tailwind CSS, react-icons (Tabler) |
+| Type | Rubik, self-hosted, Hebrew and Latin |
+| Backend | Cloudflare Pages Functions, Cloudflare Cache API |
+| Weather | Open-Meteo, MET Norway Locationforecast 2.0, Google Maps Platform Weather API, AccuWeather Core Weather |
+| Places | OpenStreetMap Nominatim |
+| Calendar | Google Identity Services token client, Google Calendar API (read-only) |
+
+## Run locally
+
+**Prerequisites:** Node.js 20+
+
+```bash
+git clone https://github.com/TomerChermesh/onion.git
+cd onion
+npm install
+cp .env.example .env.local   # all variables are optional
+npm run dev
+```
+
+| Variable | Needed for | Notes |
+| :- | :- | :- |
+| `GOOGLE_CLIENT_ID` | Google Calendar import | An OAuth 2.0 web client ID. Add your site under *Authorized JavaScript origins* and enable the Google Calendar API |
+| `GOOGLE_WEATHER_API_KEY` | Google Weather as a source | A Google Maps Platform key with the Weather API enabled (billing account required) |
+| `ACCUWEATHER_API_KEY` | AccuWeather as a source | A Core Weather key from developer.accuweather.com. The free tier covers the next 12 hours |
+| `ONION_MOCK` | Offline development | Set to `1` to serve generated sample forecasts. Never set it in production |
+
+With nothing set, Onion runs on Open-Meteo and MET Norway and shows the calendar button as not set up.
+
+> The calendar scope (`calendar.events.readonly`) is a sensitive scope. While the OAuth app is in *Testing*, only the test users you add can sign in. Going public needs Google's verification.
+
+## Deploy
+
+Onion is built for **Cloudflare Pages**:
+
+- **Build command:** `npm run build`
+- **Output directory:** `dist`
+- **Functions:** picked up automatically from `functions/`
+- **Environment variables:** any of the three keys above, as encrypted variables
+
+## Project structure
+
+```text
+src/App.tsx             Page: controls, result, day plan
+src/components/         Onion figure, logo, result, stop row, place search, footer
+src/lib/                Merging sources, outfit rules, copy (he/en), plan storage, calendar
+server/                 The API: router, forecast, geocoding, cache
+server/providers/       One adapter per weather source
+shared/types.ts         Types used by both the app and the API
+functions/api/          Cloudflare Pages Functions entry
+docs/                   Banner, brand mark and screenshots
+```
+
+## Credits and disclaimers
+
+Weather data by [Open-Meteo.com](https://open-meteo.com/) and [MET Norway](https://www.met.no/en), both under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), plus [Google Weather](https://developers.google.com/maps/documentation/weather) and [AccuWeather](https://www.accuweather.com/) when connected · Places © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · Icons by [Tabler](https://tabler.io/icons) (MIT).
+
+Forecasts come from third parties and can be wrong. Onion's suggestions are a rough guide, not advice. Onion is not affiliated with or endorsed by Google, AccuWeather, MET Norway or Open-Meteo. Google and Google Calendar are trademarks of Google LLC. AccuWeather is a trademark of AccuWeather, Inc. If you turn on Google Weather or AccuWeather, check their terms for attribution requirements on your site.
+
+---
+
+<p align="center"><sub>Built by <a href="https://tomerchermesh.com">Tomer Chermesh</a> · <a href="https://buymeacoffee.com/tomerchermesh">Buy me a coffee</a></sub></p>
+
+## License
+
+Copyright © 2026 Tomer Chermesh. All rights reserved. The code is published so you can read it and see how the project is built. It may not be copied, reused or deployed without permission. See [LICENSE](LICENSE).
