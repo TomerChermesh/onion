@@ -51,6 +51,7 @@
 - **⚙️ Settings:** °C or °F, Hebrew or English (עב / EN), a default place for new stops, an option to start from your current location every time, and the Google Calendar connection.
 - **🥶 Runs cold or warm?** Turn the thermostat dial (drag, tap or arrow keys) to shift every threshold by 3°. Today and tomorrow sit on a day/night switch.
 - **🎨 Changes with the weather:** the page tint warms up on a one-layer day and cools down on a coat day.
+- **🧅 Starts from where you are:** on first open Onion asks for your location. Say no and it waits for you to search a place: no made-up default city, no forecast for somewhere you're not. The hooded onion peeks in from the corner while it waits, and again from under your outfit.
 - **🔒 Private by default:** no account. Your plan stays in `localStorage`, and coordinates are rounded to about 1 km before they leave the server.
 
 ## How it decides

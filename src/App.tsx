@@ -5,6 +5,7 @@ import { DayFlip, FeelDial } from "./components/Controls";
 import { DayTimeline } from "./components/DayTimeline";
 import { Footer } from "./components/Footer";
 import { Logo } from "./components/OnionMark";
+import { Onboarding } from "./components/Onboarding";
 import { Result } from "./components/Result";
 import { Settings } from "./components/Settings";
 import { StopRow } from "./components/StopRow";
@@ -12,7 +13,7 @@ import { MergedHour, mergePoint } from "./lib/aggregate";
 import { fetchConfig, fetchForecast, reversePlace, searchPlaces } from "./lib/api";
 import { disconnectCalendar, hhmm, readDayEvents } from "./lib/calendar";
 import { COPY, degDiff, SOURCE_NAMES } from "./lib/i18n";
-import { clearSaved, Day, dayStart, freshSaved, loadSaved, newId, Place, save, Saved, sortStops, Stop, stopRange, Tab } from "./lib/plan";
+import { clearSaved, Day, dayStart, defaultStops, freshSaved, loadSaved, newId, Place, save, Saved, sortStops, Stop, stopRange, Tab } from "./lib/plan";
 import { recommend } from "./lib/recommend";
 
 const MAX_STOPS = 6;
@@ -75,6 +76,7 @@ export const App = () => {
   const pointsKey = points.map(pointKey).join("|");
 
   const loadForecast = useCallback(() => {
+    if (!points.length) return;
     const id = ++reqId.current;
     setLoad((l) => (l.status === "ok" ? l : { status: "loading" }));
     fetchForecast(points)
@@ -133,11 +135,13 @@ export const App = () => {
 
   const addStop = () => {
     if (stops.length >= MAX_STOPS) return setMessage(c.maxStops);
-    const last = ordered.at(-1)!;
+    const last = ordered.at(-1);
+    if (!last) return;
     const from = last.to;
     const [h, m] = from.split(":").map(Number);
     const to = `${String(Math.min(h + 3, 23)).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
-    update({ stops: [...stops, { id: newId(), ...saved.home, from, to: to <= from ? "23:30" : to }] });
+    const place = saved.home ?? last;
+    update({ stops: [...stops, { id: newId(), name: place.name, detail: place.detail, lat: place.lat, lon: place.lon, from, to: to <= from ? "23:30" : to }] });
   };
 
   /** A new default place also moves the stops that were still sitting at the old one */
@@ -146,7 +150,10 @@ export const App = () => {
       setSaved((s) => ({
         ...s,
         home,
-        stops: s.stops.map((x) => (!x.fromCalendar && samePlace(x, s.home) ? { ...x, ...home } : x)),
+        // The first place ever picked becomes the whole day; later, stops still at the old default move with it
+        stops: s.stops.length
+          ? s.stops.map((x) => (!x.fromCalendar && s.home && samePlace(x, s.home) ? { ...x, ...home } : x))
+          : defaultStops(home),
       })),
     []
   );
@@ -185,14 +192,20 @@ export const App = () => {
     [geolocate]
   );
 
-  // "Start from my location each time": once per page load
+  // First run asks for the location right away; "Start from my location each time" does it on every load
   const autoLocated = useRef(false);
   useEffect(() => {
-    if (saved.autoLocate && !autoLocated.current) {
+    if (autoLocated.current) return;
+    if (!saved.home && !stops.length) {
+      autoLocated.current = true;
+      geolocate(setHome);
+    } else if (saved.autoLocate) {
       autoLocated.current = true;
       locateFirstStop(true);
     }
-  }, [saved.autoLocate, locateFirstStop]);
+  }, [saved.autoLocate, saved.home, stops.length, geolocate, setHome, locateFirstStop]);
+
+  const needsPlace = stops.length === 0;
 
   const importCalendar = async () => {
     if (!config?.googleClientId) return setMessage(c.calNotSet);
@@ -267,7 +280,11 @@ export const App = () => {
       </header>
 
       <main className="mx-auto max-w-6xl px-5 sm:px-8">
-        {tab === "outfit" && (
+        {tab !== "settings" && needsPlace && (
+          <Onboarding c={c} lang={lang} busy={busy === "locate"} message={message} onLocate={() => geolocate(setHome)} onPick={setHome} />
+        )}
+
+        {tab === "outfit" && !needsPlace && (
           <>
             <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-4">
               <DayFlip value={day} onChange={setDay} c={c} />
@@ -302,7 +319,7 @@ export const App = () => {
           </>
         )}
 
-        {tab === "plan" && (
+        {tab === "plan" && !needsPlace && (
           <section className="py-8 sm:py-12" aria-labelledby="plan-title">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
@@ -369,6 +386,7 @@ export const App = () => {
               saved={saved}
               c={c}
               update={update}
+              setHome={setHome}
               locate={() => geolocate(setHome)}
               busy={busy}
               calendarReady={!!config?.googleClientId}
@@ -388,7 +406,8 @@ export const App = () => {
         )}
       </main>
 
-      {tab !== "settings" && <Footer c={c} enabled={config?.sources ?? []} />}
+      {tab !== "settings" && !needsPlace && <Footer c={c} enabled={config?.sources ?? []} />}
+      {tab !== "settings" && needsPlace && <Footer c={c} enabled={config?.sources ?? []} compact />}
       {tab === "settings" && <Footer c={c} enabled={config?.sources ?? []} compact />}
 
       {/* Phone tab bar, within thumb reach */}

@@ -1,6 +1,7 @@
 import { ReactNode } from "react";
 import { Copy } from "../lib/i18n";
 import { Extra, Layer, Outfit } from "../lib/recommend";
+import { Peeker } from "./Peeker";
 
 // The outfit laid out on a surface, seen from above, like packing for the day.
 // Each item is a small flat illustration; new items drop into place.
@@ -227,7 +228,7 @@ export const FlatLay = ({ outfit, c }: { outfit: Outfit; c: Copy }) => {
   const next = () => (d += 70);
 
   return (
-    <div className="relative overflow-hidden rounded-[28px] bg-[#EADFCB] p-5 shadow-[inset_0_0_0_1px_rgba(42,31,23,0.06)] sm:p-7">
+    <div className="relative overflow-hidden rounded-[28px] bg-[#EADFCB] p-5 pb-24 shadow-[inset_0_0_0_1px_rgba(42,31,23,0.06)] sm:p-7 sm:pb-24">
       <svg width="0" height="0" className="absolute">
         <filter id="lift" x="-20%" y="-20%" width="140%" height="150%">
           <feDropShadow dx="0" dy="3" stdDeviation="2.5" floodColor="#2A1F17" floodOpacity="0.18" />
@@ -260,6 +261,8 @@ export const FlatLay = ({ outfit, c }: { outfit: Outfit; c: Copy }) => {
           )}
         </div>
       </div>
+      {/* The mascot peeks up from the empty bottom corner */}
+      <Peeker className="absolute -bottom-2 start-6 w-[92px] sm:w-[104px]" />
     </div>
   );
 };

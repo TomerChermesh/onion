@@ -28,8 +28,8 @@ export interface Saved {
   feel: Feel;
   lang: Lang;
   unit: Unit;
-  /** Where new stops start */
-  home: Place;
+  /** Where new stops start. Null until the user shares a location or picks a place. */
+  home: Place | null;
   /** Move the first hand-added stop to the device location on every open */
   autoLocate: boolean;
   /** The user connected Google Calendar at least once on this device */
@@ -40,23 +40,16 @@ const KEY = "onion:v1";
 
 export const newId = () => Math.random().toString(36).slice(2, 10);
 
-export const defaultHome = (lang: Lang): Place => ({
-  name: lang === "he" ? "תל אביב-יפו" : "Tel Aviv-Yafo",
-  detail: lang === "he" ? "ישראל" : "Israel",
-  lat: 32.08,
-  lon: 34.78,
-});
-
 export const defaultStops = (home: Place): Stop[] => [{ id: newId(), ...home, from: "08:00", to: "22:00" }];
 
 const guessLang = (): Lang => (navigator.language?.toLowerCase().startsWith("he") ? "he" : "en");
 
 export const freshSaved = (): Saved => {
   const lang = guessLang();
-  const home = defaultHome(lang);
   // Fahrenheit for the few places that still use it
   const unit: Unit = /^en-(US|LR|MM)|-(BS|BZ|KY|PW)$/i.test(navigator.language ?? "") ? "f" : "c";
-  return { stops: defaultStops(home), feel: "normal", lang, unit, home, autoLocate: false, calendarLinked: false };
+  // No made-up starting place: Onion waits for a location or a search
+  return { stops: [], feel: "normal", lang, unit, home: null, autoLocate: false, calendarLinked: false };
 };
 
 export const loadSaved = (): Saved => {
@@ -66,7 +59,7 @@ export const loadSaved = (): Saved => {
     if (raw) {
       const s = JSON.parse(raw) as Partial<Saved>;
       // Older saves lack the newer settings; fill them in
-      if (Array.isArray(s.stops) && s.stops.length) return { ...fresh, ...s, stops: s.stops };
+      if (Array.isArray(s.stops)) return { ...fresh, ...s, stops: s.stops, home: s.home ?? (s.stops[0] ? { name: s.stops[0].name, detail: s.stops[0].detail, lat: s.stops[0].lat, lon: s.stops[0].lon } : null) };
     }
   } catch {
     // Storage can be blocked or hold an older shape; start fresh

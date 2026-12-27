@@ -28,6 +28,7 @@ export const Settings = ({
   saved,
   c,
   update,
+  setHome,
   locate,
   busy,
   calendarReady,
@@ -38,6 +39,7 @@ export const Settings = ({
   saved: Saved;
   c: Copy;
   update: (p: Partial<Saved>) => void;
+  setHome: (p: Place) => void;
   locate: () => void;
   busy: "locate" | "calendar" | null;
   calendarReady: boolean;
@@ -99,13 +101,13 @@ export const Settings = ({
           <div className="text-[17px] font-medium text-ink">{c.homeLabel}</div>
           <p className="mt-0.5 text-[15px] text-ink/60">{c.homeHint}</p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <PlaceSearch value={saved.home.name} lang={saved.lang} c={c} onPick={(p: Place) => update({ home: p })} />
+            <PlaceSearch value={saved.home?.name ?? ""} lang={saved.lang} c={c} onPick={setHome} />
             <button type="button" onClick={locate} disabled={busy !== null || geo === "unsupported"} className={`${button} bg-ink text-paper hover:bg-ink/90`}>
               {busy === "locate" ? <TbLoader2 className="animate-spin" aria-hidden /> : <TbCurrentLocation aria-hidden />}
               {busy === "locate" ? c.locating : c.useLocation}
             </button>
           </div>
-          {saved.home.detail && <p className="mt-2 text-[14px] text-ink/55">{saved.home.detail}</p>}
+          {saved.home?.detail && <p className="mt-2 text-[14px] text-ink/55">{saved.home.detail}</p>}
           <p className={`mt-3 text-[14px] ${geo === "denied" ? "text-redonion" : "text-ink/60"}`}>{c.geo[geo]}</p>
         </div>
         <Row title={c.autoLocate} hint={c.autoLocateHint}>
