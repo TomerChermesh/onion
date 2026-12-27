@@ -1,12 +1,12 @@
 import { TbAlertTriangle } from "react-icons/tb";
 import { Copy, deg, outfitSentence } from "../lib/i18n";
-import { fmtHour } from "../lib/plan";
+import { fmtHour, Unit } from "../lib/plan";
 import { Moment, Outfit } from "../lib/recommend";
 import { FlatLay } from "./FlatLay";
 
 const time = (t: number) => fmtHour(t);
 
-export const Result = ({ outfit, c, notes }: { outfit: Outfit; c: Copy; notes: string[] }) => {
+export const Result = ({ outfit, c, notes, unit }: { outfit: Outfit; c: Copy; notes: string[]; unit: Unit }) => {
   const moment = (label: string, m: Moment, value: string) => (
     <div>
       <dt className="text-[14px] text-ink/55">{label}</dt>
@@ -23,7 +23,7 @@ export const Result = ({ outfit, c, notes }: { outfit: Outfit; c: Copy; notes: s
         <h1 className="text-balance text-[2.6rem] font-bold leading-[1.02] tracking-tight text-ink sm:text-[3.6rem] lg:text-[4.2rem]">
           {c.count(outfit.count)}
         </h1>
-        <p className="mt-4 max-w-[34ch] text-pretty text-[19px] leading-snug text-ink/80 sm:text-[21px]">{outfitSentence(c, outfit, time)}</p>
+        <p className="mt-4 max-w-[34ch] text-pretty text-[19px] leading-snug text-ink/80 sm:text-[21px]">{outfitSentence(c, outfit, time, unit)}</p>
       </div>
 
       <div className="md:col-start-1 md:row-span-2 md:row-start-1 md:self-center">
@@ -32,8 +32,8 @@ export const Result = ({ outfit, c, notes }: { outfit: Outfit; c: Copy; notes: s
 
       <div className="md:col-start-2">
         <dl className="grid gap-3 border-t border-ink/10 pt-5 sm:grid-cols-2">
-          {moment(c.coldest, outfit.coldest, deg(outfit.coldest.value))}
-          {moment(c.warmest, outfit.warmest, deg(outfit.warmest.value))}
+          {moment(c.coldest, outfit.coldest, deg(outfit.coldest.value, unit))}
+          {moment(c.warmest, outfit.warmest, deg(outfit.warmest.value, unit))}
           {outfit.wettest.value >= 30 && moment(c.rain, outfit.wettest, `${Math.round(outfit.wettest.value)}%`)}
         </dl>
 

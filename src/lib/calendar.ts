@@ -113,3 +113,11 @@ export const readDayEvents = async (clientId: string, dayStart: Date): Promise<C
 };
 
 export const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+
+/** Forget the token and ask Google to revoke Onion's access */
+export const disconnectCalendar = () => {
+  const token = cachedToken?.value;
+  cachedToken = null;
+  const oauth2 = window.google?.accounts.oauth2 as unknown as { revoke?: (t: string, cb?: () => void) => void } | undefined;
+  if (token && oauth2?.revoke) oauth2.revoke(token);
+};

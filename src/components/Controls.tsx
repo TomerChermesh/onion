@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { TbFlame, TbMoon, TbSnowflake, TbSun } from "react-icons/tb";
 import { Copy } from "../lib/i18n";
-import { Day, Feel } from "../lib/plan";
+import { Day, Feel, Unit } from "../lib/plan";
 
 /** Today / Tomorrow as a sky switch: the knob slides and the sky goes from day to night. */
 export const DayFlip = ({ value, onChange, c }: { value: Day; onChange: (d: Day) => void; c: Copy }) => {
@@ -54,13 +54,13 @@ export const DayFlip = ({ value, onChange, c }: { value: Day; onChange: (d: Day)
 
 const FEELS: Feel[] = ["cold", "normal", "warm"];
 const ANGLE: Record<Feel, number> = { cold: -70, normal: 0, warm: 70 };
-const OFFSET_LABEL: Record<Feel, string> = { cold: "−3°", normal: "±0°", warm: "+3°" };
+const OFFSET_LABEL = (f: Feel, unit: Unit) => (f === "normal" ? "±0°" : `${f === "cold" ? "−" : "+"}${unit === "f" ? 5 : 3}°`);
 
 /**
  * "I usually feel" as a thermostat: turn it, tap a side, or use the arrow keys.
  * Cold sits left and warm right in both languages, like a real dial.
  */
-export const FeelDial = ({ value, onChange, c }: { value: Feel; onChange: (f: Feel) => void; c: Copy }) => {
+export const FeelDial = ({ value, onChange, c, unit }: { value: Feel; onChange: (f: Feel) => void; c: Copy; unit: Unit }) => {
   const ref = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
   const i = FEELS.indexOf(value);
@@ -116,7 +116,7 @@ export const FeelDial = ({ value, onChange, c }: { value: Feel; onChange: (f: Fe
           <span className="absolute left-1/2 top-[6px] h-3 w-1.5 -translate-x-1/2 rounded-full bg-ink" />
         </div>
         <span aria-hidden className="pointer-events-none absolute inset-0 grid place-items-center pt-2 text-[13px] font-semibold tabular-nums text-ink/70">
-          {OFFSET_LABEL[value]}
+          {OFFSET_LABEL(value, unit)}
         </span>
       </div>
       <div className="flex flex-col" dir={c.dir}>

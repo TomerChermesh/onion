@@ -6,8 +6,9 @@ import { Logo } from "./OnionMark";
 const ALL: SourceId[] = ["open-meteo", "met-norway", "google", "accuweather"];
 const link = "underline decoration-ink/25 underline-offset-4 hover:decoration-ink";
 
-export const Footer = ({ c, enabled }: { c: Copy; enabled: SourceId[] }) => (
+export const Footer = ({ c, enabled, compact = false }: { c: Copy; enabled: SourceId[]; compact?: boolean }) => (
   <>
+    {!compact && (
     <section className="bg-paper/80">
       <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:px-8 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div>
@@ -39,6 +40,7 @@ export const Footer = ({ c, enabled }: { c: Copy; enabled: SourceId[] }) => (
         </div>
       </div>
     </section>
+    )}
 
     <footer className="bg-ink text-paper/80">
       <div className="mx-auto max-w-6xl px-5 py-12 sm:px-8">

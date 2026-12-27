@@ -2,7 +2,7 @@ import { TbCalendarEvent, TbDroplet, TbTrash } from "react-icons/tb";
 import { GeoPlace } from "../../shared/types";
 import { MergedHour } from "../lib/aggregate";
 import { Copy, deg } from "../lib/i18n";
-import { fmtHour, Lang, Stop } from "../lib/plan";
+import { fmtHour, Lang, Stop, Unit } from "../lib/plan";
 import { PlaceSearch } from "./PlaceSearch";
 import { SkyIcon } from "./SkyIcon";
 
@@ -12,6 +12,7 @@ export const StopRow = ({
   loading,
   c,
   lang,
+  unit,
   canRemove,
   onChange,
   onRemove,
@@ -21,6 +22,7 @@ export const StopRow = ({
   loading: boolean;
   c: Copy;
   lang: Lang;
+  unit: Unit;
   canRemove: boolean;
   onChange: (s: Stop) => void;
   onRemove: () => void;
@@ -70,7 +72,7 @@ export const StopRow = ({
         {stop.detail && <span className="truncate">{stop.detail}</span>}
         {hours && hours.length > 0 && (
           <>
-            <span className="font-medium text-ink">{c.feelsRange(deg(Math.min(...feels)), deg(Math.max(...feels)))}</span>
+            <span className="font-medium text-ink">{c.feelsRange(deg(Math.min(...feels), unit), deg(Math.max(...feels), unit))}</span>
             <span className="inline-flex items-center gap-1">
               <TbDroplet aria-hidden className={pop >= 40 ? "text-[#3E5C7A]" : ""} />
               {pop >= 15 ? c.rainUpTo(pop) : c.noRain}
@@ -87,7 +89,7 @@ export const StopRow = ({
             <li key={h.t} className="flex min-w-[52px] flex-col items-center gap-1 rounded-xl px-1 py-2 text-ink/80">
               <span className="text-[13px] tabular-nums text-ink/55">{fmtHour(h.t)}</span>
               <SkyIcon sky={h.sky} t={h.t} className="text-[20px] text-ink/70" />
-              <span className="text-[15px] font-medium tabular-nums text-ink">{deg(h.feels)}</span>
+              <span className="text-[15px] font-medium tabular-nums text-ink">{deg(h.feels, unit)}</span>
             </li>
           ))}
         </ol>

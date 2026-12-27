@@ -1,12 +1,42 @@
 import { SourceId } from "../../shared/types";
 import { Bottom, Extra, Layer, Outfit, Shoes, Top } from "./recommend";
-import { Lang } from "./plan";
+import { Lang, Unit } from "./plan";
 
 // Hebrew copy avoids gendered imperatives ("כדאי לקחת", not "קח/קחי").
 
 const he = {
   dir: "rtl" as const,
   tagline: "מה ללבוש, לפי התחזית והלו״ז שלך",
+  tabs: { outfit: "מה ללבוש", plan: "הלו״ז", settings: "הגדרות" },
+  editPlan: "עריכת הלו״ז",
+  dayTitle: "לאורך היום",
+  startWith: (list: string) => `מתחילים עם ${list}`,
+  startBare: "מתחילים בלי שכבות",
+  putOn: (x: string) => `ללבוש ${x}`,
+  takeOff: (x: string) => `להוריד ${x}`,
+  noChange: "בלי שינוי",
+  umbrellaOut: "מטרייה ביד",
+  settingsTitle: "הגדרות",
+  unitsLabel: "מעלות",
+  langLabel: "שפה",
+  locationTitle: "מיקום",
+  homeLabel: "מקום ברירת מחדל",
+  homeHint: "מכאן מתחיל כל מקום חדש בלו״ז.",
+  autoLocate: "להתחיל מהמיקום שלי בכל פתיחה",
+  autoLocateHint: "המקום הראשון בלו״ז זז לאן שאתה נמצא. אירועים מהיומן לא זזים.",
+  geo: { granted: "יש גישה למיקום.", denied: "הגישה למיקום חסומה בדפדפן. אפשר לחפש מקום ידנית.", prompt: "הדפדפן ישאל לפני שימוש במיקום.", unsupported: "הדפדפן הזה לא תומך במיקום." },
+  calTitle: "Google Calendar",
+  calConnected: "מחובר",
+  calNotConnected: "לא מחובר",
+  calConnect: "חיבור ליומן",
+  calDisconnect: "ניתוק",
+  calSync: "סנכרון מהיומן",
+  calHow: "Onion קורא רק אירועים עם שעה ומיקום, ביום שבחרת, ובונה מהם את הלו״ז. Google מבקש אישור פעם אחת בכל ביקור.",
+  calDisconnected: "היומן נותק. אירועים שכבר יובאו נשארים בלו״ז עד שתמחק אותם.",
+  dataTitle: "הנתונים שלך",
+  dataHint: "הלו״ז וההגדרות נשמרים רק בדפדפן הזה.",
+  clearData: "מחיקת הלו״ז וההגדרות",
+  clearConfirm: "למחוק את הלו״ז וההגדרות מהדפדפן הזה? אי אפשר לבטל.",
   today: "היום",
   tomorrow: "מחר",
   dayLabel: "איזה יום",
@@ -103,6 +133,36 @@ type Copy = Omit<typeof he, "dir"> & { dir: "rtl" | "ltr" };
 const en: Copy = {
   dir: "ltr",
   tagline: "What to wear, from the forecast and your plan",
+  tabs: { outfit: "Outfit", plan: "Plan", settings: "Settings" },
+  editPlan: "Edit plan",
+  dayTitle: "Through the day",
+  startWith: (list) => `Start with ${list}`,
+  startBare: "Start with no layers",
+  putOn: (x) => `Put on ${x}`,
+  takeOff: (x) => `Take off ${x}`,
+  noChange: "No change",
+  umbrellaOut: "Umbrella out",
+  settingsTitle: "Settings",
+  unitsLabel: "Degrees",
+  langLabel: "Language",
+  locationTitle: "Location",
+  homeLabel: "Default place",
+  homeHint: "Every new stop on your plan starts here.",
+  autoLocate: "Start from my location each time",
+  autoLocateHint: "Your first stop moves to wherever you are. Calendar events stay put.",
+  geo: { granted: "Location access is on.", denied: "Location is blocked in your browser. You can search for a place instead.", prompt: "Your browser will ask before using your location.", unsupported: "This browser doesn't support location." },
+  calTitle: "Google Calendar",
+  calConnected: "Connected",
+  calNotConnected: "Not connected",
+  calConnect: "Connect calendar",
+  calDisconnect: "Disconnect",
+  calSync: "Sync from calendar",
+  calHow: "Onion reads only timed events with a location on the day you pick, and builds your plan from them. Google asks once per visit.",
+  calDisconnected: "Calendar disconnected. Events already imported stay on your plan until you remove them.",
+  dataTitle: "Your data",
+  dataHint: "Your plan and settings are saved in this browser only.",
+  clearData: "Clear plan and settings",
+  clearConfirm: "Delete your plan and settings from this browser? This can't be undone.",
   today: "Today",
   tomorrow: "Tomorrow",
   dayLabel: "Which day",
@@ -209,16 +269,20 @@ export const SOURCE_LINKS: Record<SourceId, string> = {
   accuweather: "https://www.accuweather.com/",
 };
 
-export const deg = (n: number) => `${Math.round(n)}°`;
+/** Temperatures are kept in °C everywhere and converted only for display */
+export const deg = (n: number, unit: Unit = "c") => `${Math.round(unit === "f" ? (n * 9) / 5 + 32 : n)}°`;
+
+/** A temperature difference, e.g. the ±3° dial offset or the spread between sources */
+export const degDiff = (n: number, unit: Unit = "c") => `${Math.round(unit === "f" ? (n * 9) / 5 : n)}°`;
 
 /** The one-paragraph answer under the headline */
-export const outfitSentence = (c: Copy, o: Outfit, fmt: (t: number) => string) => {
+export const outfitSentence = (c: Copy, o: Outfit, fmt: (t: number) => string, unit: Unit = "c") => {
   const first = `${c.topBottom[o.top][o.bottom]}.`;
   if (!o.layers.length) return `${first} ${c.noLayers}`;
   const list = c.and(o.layers.map((l) => c.layer[l]));
   if (o.carry) {
     const [a, b] = [o.coldest, o.warmest].sort((x, y) => x.t - y.t);
-    return `${first} ${c.carry(list, deg(a.value), fmt(a.t), deg(b.value), fmt(b.t))}`;
+    return `${first} ${c.carry(list, deg(a.value, unit), fmt(a.t), deg(b.value, unit), fmt(b.t))}`;
   }
   return `${first} ${c.onTop(list)}`;
 };

@@ -1,0 +1,121 @@
+import { TbUmbrella } from "react-icons/tb";
+import { MergedHour } from "../lib/aggregate";
+import { Copy, deg } from "../lib/i18n";
+import { Feel, fmtHour, Unit } from "../lib/plan";
+import { Layer, recommend } from "../lib/recommend";
+import { SkyIcon } from "./SkyIcon";
+
+interface Segment {
+  stop: string;
+  hours: MergedHour[];
+}
+
+// Long stops are cut into stretches of about four hours, so a whole day in one place
+// still shows when the layers go on and come off.
+const segmentsOf = (stops: { name: string; hours: MergedHour[] }[]): Segment[] =>
+  stops.flatMap((s) => {
+    if (s.hours.length <= 5) return s.hours.length ? [{ stop: s.name, hours: s.hours }] : [];
+    const parts = Math.ceil(s.hours.length / 4);
+    const size = Math.ceil(s.hours.length / parts);
+    return Array.from({ length: parts }, (_, i) => ({ stop: s.name, hours: s.hours.slice(i * size, (i + 1) * size) })).filter(
+      (x) => x.hours.length
+    );
+  });
+
+const SEVERITY = ["clear", "partly", "cloudy", "fog", "drizzle", "rain", "snow", "storm"];
+
+export const DayTimeline = ({
+  stops,
+  feel,
+  unit,
+  c,
+}: {
+  stops: { name: string; hours: MergedHour[] }[];
+  feel: Feel;
+  unit: Unit;
+  c: Copy;
+}) => {
+  const segments = segmentsOf(stops);
+  if (segments.length < 2) return null;
+
+  // Layers only come off from the outside and go back on in the same order,
+  // so each stretch wears the first N of the day's layers
+  const dayLayers = recommend(stops, feel)?.layers ?? [];
+  let prev: Layer[] | null = null;
+  let prevWet = false;
+
+  const rows = segments.map((seg) => {
+    const o = recommend([{ name: seg.stop, hours: seg.hours }], feel)!;
+    const worn = dayLayers.slice(0, Math.min(o.layers.length, dayLayers.length));
+    const feels = seg.hours.map((h) => h.feels);
+    const sky = seg.hours.reduce((worst, h) => (SEVERITY.indexOf(h.sky) > SEVERITY.indexOf(worst.sky) ? h : worst), seg.hours[0]);
+    const wet = o.extras.includes("umbrella");
+
+    const actions: { text: string; kind: "on" | "off" | "same" | "wet" }[] = [];
+    if (prev === null) {
+      actions.push({ text: worn.length ? c.startWith(c.and(worn.map((l) => c.layer[l]))) : c.startBare, kind: "same" });
+    } else {
+      const was = prev;
+      worn.filter((l) => !was.includes(l)).forEach((l) => actions.push({ text: c.putOn(c.layer[l]), kind: "on" }));
+      was
+        .filter((l) => !worn.includes(l))
+        .reverse()
+        .forEach((l) => actions.push({ text: c.takeOff(c.layer[l]), kind: "off" }));
+    }
+    if (wet && !prevWet) actions.push({ text: c.umbrellaOut, kind: "wet" });
+    if (!actions.length) actions.push({ text: c.noChange, kind: "same" });
+
+    prev = worn;
+    prevWet = wet;
+    return { seg, actions, min: Math.min(...feels), max: Math.max(...feels), sky };
+  });
+
+  return (
+    <section aria-labelledby="day-title" className="pb-12">
+      <h2 id="day-title" className="text-[1.75rem] font-bold tracking-tight text-ink">
+        {c.dayTitle}
+      </h2>
+      <ol className="relative mt-5 space-y-0 ps-6 before:absolute before:bottom-3 before:start-[7px] before:top-3 before:w-0.5 before:rounded-full before:bg-ink/10">
+        {rows.map(({ seg, actions, min, max, sky }) => (
+          <li key={`${seg.stop}-${seg.hours[0].t}`} className="relative pb-5 last:pb-0">
+            <span
+              aria-hidden
+              className={`absolute -start-6 top-1.5 h-4 w-4 rounded-full border-[3px] border-[#EEF0EA] ${
+                actions.some((a) => a.kind === "on") ? "bg-[#4F86C0]" : actions.some((a) => a.kind === "off") ? "bg-copper" : "bg-ink/30"
+              }`}
+            />
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span className="text-[17px] font-semibold tabular-nums text-ink">
+                {fmtHour(seg.hours[0].t)}–{fmtHour(seg.hours[seg.hours.length - 1].t + 3600)}
+              </span>
+              <span className="text-[16px] text-ink/70">{seg.stop}</span>
+              <span className="inline-flex items-center gap-1 text-[15px] tabular-nums text-ink/60">
+                <SkyIcon sky={sky.sky} t={sky.t} className="text-[17px]" />
+                {deg(min, unit)}–{deg(max, unit)}
+              </span>
+            </div>
+            <ul className="mt-1.5 flex flex-wrap gap-2">
+              {actions.map((a) => (
+                <li
+                  key={a.text}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[15px] font-medium ${
+                    a.kind === "on"
+                      ? "bg-[#DCE8F4] text-[#2C5A86]"
+                      : a.kind === "off"
+                        ? "bg-[#F7E0C8] text-[#8A4A16]"
+                        : a.kind === "wet"
+                          ? "bg-[#EAD3DC] text-redonion"
+                          : "bg-ink/[0.06] text-ink/75"
+                  }`}
+                >
+                  {a.kind === "wet" && <TbUmbrella aria-hidden />}
+                  {a.text}
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+};

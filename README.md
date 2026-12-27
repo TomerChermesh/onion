@@ -20,14 +20,21 @@
   <br><sub><b>The answer.</b> The headline counts layers, the sentence says when you'll need them, and the coldest, warmest and wettest moments show where the advice comes from.</sub>
 </p>
 
+<p align="center">
+  <img src="docs/screenshots/through-the-day.png" alt="Through the day: start with a sweatshirt and a jacket at 07:00, take off the jacket at 09:00, put it back on and take an umbrella at 19:00" width="100%">
+  <br><sub><b>Through the day.</b> When each layer comes off and goes back on, stop by stop, plus when to have the umbrella ready.</sub>
+</p>
+
 <table>
   <tr>
-    <td width="62%"><img src="docs/screenshots/your-day.png" alt="The day plan: Home, Office and Dinner with Noa, each with its times, feels-like range, rain chance and an hourly strip"></td>
-    <td width="38%"><img src="docs/screenshots/mobile-he.png" alt="Onion on a phone in Hebrew, right to left"></td>
+    <td width="50%"><img src="docs/screenshots/your-day.png" alt="The Plan tab: Home, Office and Dinner with Noa, each with its times, feels-like range, rain chance and an hourly strip"></td>
+    <td width="25%"><img src="docs/screenshots/mobile-he.png" alt="Onion on a phone in Hebrew, right to left"></td>
+    <td width="25%"><img src="docs/screenshots/settings-he.png" alt="Settings in Hebrew: °C or °F, עב or EN, default place, location and Google Calendar"></td>
   </tr>
   <tr>
-    <td><sub><b>Your day.</b> Each stop gets its own forecast for the hours you're there. Search any place or address, or import timed events with a location from Google Calendar.</sub></td>
-    <td><sub><b>Hebrew and English.</b> Full right-to-left layout, built for the phone first.</sub></td>
+    <td><sub><b>Your plan.</b> Each stop gets its own forecast for the hours you're there. Search any place or address, use your location, or sync timed events from Google Calendar.</sub></td>
+    <td><sub><b>Hebrew and English.</b> Right to left, phone first, with a tab bar in thumb reach.</sub></td>
+    <td><sub><b>Settings.</b> °C or °F, עב or EN, a default place, location on open and the calendar connection.</sub></td>
   </tr>
 </table>
 
@@ -37,9 +44,11 @@
 
 - **👕 An outfit, not a forecast:** sleeves, layers, bottoms, shoes and extras (umbrella, sunglasses, cap, sunscreen, scarf, beanie), laid out as a flat-lay and written out in one sentence. Items drop into place when the answer changes.
 - **🧅 Layers you can take off:** the warmest hour decides what goes underneath and the coldest hour decides what goes on top. When the gap is wide, Onion says so and tells you when each extreme hits.
+- **🕐 Through the day:** a timeline that says when to take a layer off, when to put it back on and when to have the umbrella out. Long stays are split into stretches of about four hours.
 - **📍 A plan with places and times:** up to six stops a day, today or tomorrow. Each one is forecast at its own location, so a morning in Tel Aviv and an evening in Jerusalem are dressed for separately.
-- **📅 Google Calendar import:** pulls that day's timed events that have a location and turns them into stops. Events are read in the browser and never stored.
+- **📅 Google Calendar:** connect once in Settings, then sync from the Plan tab. Timed events with a location become stops for the day you picked; events are read in the browser and never stored. Google asks to confirm once per visit, because Onion keeps no long-lived token.
 - **🌦️ Several forecasts, one answer:** Open-Meteo and MET Norway are always on, Google Weather and AccuWeather switch on when their keys are set. Onion takes the middle value per hour, and tells you when sources disagree by 3° or more or when one didn't answer.
+- **⚙️ Settings:** °C or °F, Hebrew or English (עב / EN), a default place for new stops, an option to start from your current location every time, and the Google Calendar connection.
 - **🥶 Runs cold or warm?** Turn the thermostat dial (drag, tap or arrow keys) to shift every threshold by 3°. Today and tomorrow sit on a day/night switch.
 - **🎨 Changes with the weather:** the page tint warms up on a one-layer day and cools down on a coat day.
 - **🔒 Private by default:** no account. Your plan stays in `localStorage`, and coordinates are rounded to about 1 km before they leave the server.
@@ -129,8 +138,8 @@ Onion is built for **Cloudflare Pages**:
 ## Project structure
 
 ```text
-src/App.tsx             Page: controls, result, day plan
-src/components/         Flat-lay, controls (dial, day switch), logo, result, stop row, place search, footer
+src/App.tsx             Tabs: Outfit, Plan, Settings
+src/components/         Flat-lay, day timeline, settings, controls (dial, switches), logo, stop row, place search, footer
 src/lib/                Merging sources, outfit rules, copy (he/en), plan storage, calendar
 server/                 The API: router, forecast, geocoding, cache
 server/providers/       One adapter per weather source
