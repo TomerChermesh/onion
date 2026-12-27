@@ -1,6 +1,7 @@
 import { AppConfig } from "../shared/types";
 import { Env } from "./env";
 import { enabledSources, handleForecast } from "./forecast";
+import { handleFeedback } from "./feedback";
 import { handleGeocode, handleReverse } from "./geocode";
 
 const readJson = async (request: Request): Promise<unknown> => {
@@ -36,11 +37,17 @@ export const handleApi = async (request: Request, env: Env): Promise<Response> =
   try {
     switch (route) {
       case "GET /api/config": {
-        const config: AppConfig = { googleClientId: env.GOOGLE_CLIENT_ID || null, sources: enabledSources(env) };
+        const config: AppConfig = {
+          googleClientId: env.GOOGLE_CLIENT_ID || null,
+          sources: enabledSources(env),
+          feedback: !!env.FEEDBACK_DB || !!env.ONION_MOCK,
+        };
         return Response.json(config);
       }
       case "POST /api/forecast":
         return await handleForecast(await readJson(request), env);
+      case "POST /api/feedback":
+        return await handleFeedback(request, await readJson(request), env);
       case "GET /api/geocode":
         return await handleGeocode(url, env);
       case "GET /api/reverse":

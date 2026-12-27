@@ -13,6 +13,7 @@ import {
 import { AppConfig, ForecastResponse, SourceId } from "../shared/types";
 import { DayFlip, FeelDial } from "./components/Controls";
 import { DayTimeline } from "./components/DayTimeline";
+import { Feedback } from "./components/Feedback";
 import { Footer } from "./components/Footer";
 import { How } from "./components/How";
 import { Logo } from "./components/OnionMark";
@@ -79,7 +80,7 @@ export const App = () => {
   useEffect(() => {
     fetchConfig()
       .then(setConfig)
-      .catch(() => setConfig({ googleClientId: null, sources: ["open-meteo", "met-norway"] }));
+      .catch(() => setConfig({ googleClientId: null, sources: ["open-meteo", "met-norway"], feedback: false }));
   }, []);
 
   const go = (t: Tab) => {
@@ -386,6 +387,8 @@ export const App = () => {
                 <TbRoute aria-hidden /> {c.editPlan}
               </button>
             </div>
+
+            {config?.feedback && <Feedback c={c} lang={lang} context="outfit" />}
           </>
         )}
 
@@ -466,7 +469,16 @@ export const App = () => {
           </section>
         )}
 
-        {tab === "how" && <How c={c} enabled={config?.sources ?? []} unit={unit} climateNote={climateNote} />}
+        {tab === "how" && (
+          <>
+            <How c={c} enabled={config?.sources ?? []} unit={unit} climateNote={climateNote} />
+            {config?.feedback && (
+              <div className="mx-auto max-w-3xl">
+                <Feedback c={c} lang={lang} context="how" />
+              </div>
+            )}
+          </>
+        )}
 
         {tab === "settings" && (
           <>

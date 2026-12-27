@@ -53,4 +53,6 @@ export interface GeoPlace {
 export interface AppConfig {
   googleClientId: string | null;
   sources: SourceId[];
+  /** The feedback form can be sent on this deployment */
+  feedback: boolean;
 }

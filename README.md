@@ -54,6 +54,7 @@
 - **🥶 Runs cold or warm?** Turn the thermostat dial (drag, tap or arrow keys) to shift every threshold by 3°. Today and tomorrow sit on a day/night switch.
 - **🎨 Changes with the weather:** the page tint warms up on a one-layer day and cools down on a coat day.
 - **🧅 Starts from where you are:** on first open Onion asks for your location. Say no and it waits for you to search a place: no made-up default city, no forecast for somewhere you're not. The hooded onion peeks in from the corner while it waits, and again from under your outfit.
+- **💬 Feedback:** rate the day's advice from 1 to 5 onions and leave a note, under the outfit or in How it works. Stored in Cloudflare D1 with just the rating, text, context and language; a salted daily hash of the IP limits each device to 10 a day, and a hidden field catches bots.
 - **☕ Buy me a coffee:** a card in the footer, in Onion's own look, links to [buymeacoffee.com/tomerchermesh](https://buymeacoffee.com/tomerchermesh).
 - **🔒 Private by default:** no account. Your plan stays in `localStorage`, and coordinates are rounded to about 1 km before they leave the server.
 
@@ -129,6 +130,8 @@ npm run dev
 | `GOOGLE_CLIENT_ID` | Google Calendar import | An OAuth 2.0 web client ID. Add your site under *Authorized JavaScript origins* and enable the Google Calendar API |
 | `GOOGLE_WEATHER_API_KEY` | Google Weather as a source | A Google Maps Platform key with the Weather API enabled (billing account required) |
 | `ACCUWEATHER_API_KEY` | AccuWeather as a source | A Core Weather key from developer.accuweather.com. The free tier covers the next 12 hours |
+| `FEEDBACK_DB` | The feedback form | A D1 binding (not a variable). Create the table with `migrations/0001_feedback.sql`. Without it the form is hidden |
+| `FEEDBACK_SALT` | Feedback rate limiting | A random secret mixed into the sender hash |
 | `ONION_MOCK` | Offline development | Set to `1` to serve generated sample forecasts. Never set it in production |
 
 With nothing set, Onion runs on Open-Meteo and MET Norway and shows the calendar button as not set up.
@@ -142,7 +145,8 @@ Onion is built for **Cloudflare Pages**:
 - **Build command:** `npm run build`
 - **Output directory:** `dist`
 - **Functions:** picked up automatically from `functions/`
-- **Environment variables:** any of the three keys above, as encrypted variables
+- **Environment variables:** any of the keys above, as encrypted variables
+- **D1:** bind a database as `FEEDBACK_DB` and run `migrations/0001_feedback.sql` once. Read feedback with `SELECT * FROM feedback ORDER BY created_at DESC` in the D1 console
 
 ## Project structure
 

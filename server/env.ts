@@ -1,4 +1,18 @@
+/** The slice of Cloudflare's D1 API that Onion uses */
+export interface D1Like {
+  prepare: (sql: string) => {
+    bind: (...values: unknown[]) => {
+      first: <T>() => Promise<T | null>;
+      run: () => Promise<unknown>;
+    };
+  };
+}
+
 export interface Env {
+  /** D1 database binding for feedback. Optional: without it the feedback form says it's unavailable. */
+  FEEDBACK_DB?: D1Like;
+  /** Secret mixed into the sender hash used for rate limiting */
+  FEEDBACK_SALT?: string;
   /** OAuth client ID for the Google Calendar import (public, sent to the browser) */
   GOOGLE_CLIENT_ID?: string;
   /** Google Maps Platform key with the Weather API enabled. Optional. */
