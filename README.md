@@ -44,6 +44,7 @@
 
 - **👕 An outfit, not a forecast:** sleeves, layers, bottoms, shoes and extras (umbrella, sunglasses, cap, sunscreen, scarf, beanie), laid out as a flat-lay and written out in one sentence. Items drop into place when the answer changes.
 - **🧅 Layers you can take off:** the warmest hour decides what goes underneath and the coldest hour decides what goes on top. When the gap is wide, Onion says so and tells you when each extreme hits.
+- **🧥 Clothing styles:** Casual, Sporty, Smart, Retro or Outdoor. The advice stays the same; the style changes what each item looks like and what it's called (a hoodie, a track jacket, a V-neck, a cable knit or a fleece). Pick one in Settings, or tap **Change** on the outfit board.
 - **🕐 Through the day:** a timeline that says when to take a layer off, when to put it back on and when to have the umbrella out. Long stays are split into stretches of about four hours.
 - **📍 A plan with places and times:** up to six stops a day, today or tomorrow. Each one is forecast at its own location, so a morning in Tel Aviv and an evening in Jerusalem are dressed for separately.
 - **📅 Google Calendar:** connect once in Settings, then sync from the Plan tab. Timed events with a location become stops for the day you picked; events are read in the browser and never stored. Google asks to confirm once per visit, because Onion keeps no long-lived token.
@@ -152,8 +153,8 @@ Onion is built for **Cloudflare Pages**:
 
 ```text
 src/App.tsx             Tabs: Outfit, Plan, How it works, Settings
-src/components/         Flat-lay, day timeline, settings, controls (dial, switches), logo, stop row, place search, footer
-src/lib/                Merging sources, outfit rules, copy (he/en), plan storage, calendar
+src/components/         Flat-lay, garments per style (Garments.tsx), style picker, day timeline, settings, controls (dial, switches), logo, stop row, place search, footer
+src/lib/                Styles and item names, merging sources, outfit rules, copy (he/en), plan storage, calendar
 server/                 The API: router, forecast, geocoding, cache
 server/providers/       One adapter per weather source
 shared/types.ts         Types used by both the app and the API

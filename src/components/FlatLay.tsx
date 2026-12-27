@@ -2,6 +2,9 @@ import { ReactNode } from "react";
 import { Copy } from "../lib/i18n";
 import { Extra, Layer, Outfit } from "../lib/recommend";
 import { Peeker } from "./Peeker";
+import { TbHanger } from "react-icons/tb";
+import { garmentArt } from "./Garments";
+import { ItemKind, Namer, shoeKind, Style } from "../lib/styles";
 
 // The outfit laid out on a surface, seen from above, like packing for the day.
 // Each item is a small flat illustration; new items drop into place.
@@ -264,7 +267,9 @@ const TILT: Record<string, number> = {
   beanie: 5,
 };
 
-const Item = ({ kind, label, size, delay }: { kind: string; label: string; size: "lg" | "md" | "sm"; delay: number }) => (
+const CLOTHES = new Set(["tank", "tee", "long", "overshirt", "sweater", "windbreaker", "jacket", "raincoat", "coat", "shorts", "pants", "sneakers", "flipflops", "boots", "bootsWet"]);
+
+const Item = ({ kind, label, size, delay, style }: { kind: string; label: string; size: "lg" | "md" | "sm"; delay: number; style: Style }) => (
   <figure className="flex flex-col items-center gap-1.5">
     <svg
       viewBox="0 0 100 100"
@@ -272,17 +277,32 @@ const Item = ({ kind, label, size, delay }: { kind: string; label: string; size:
       className={`drop-in ${size === "lg" ? "w-full max-w-[150px]" : size === "md" ? "w-full max-w-[120px]" : "w-full max-w-[64px]"}`}
       style={{ "--tilt": `${TILT[kind] ?? 0}deg`, animationDelay: `${delay}ms` } as React.CSSProperties}
     >
-      <g filter="url(#lift)">{Art[kind]}</g>
+      <g filter="url(#lift)">{CLOTHES.has(kind) ? garmentArt(kind as ItemKind, style, `${style}-${kind}`) : Art[kind]}</g>
     </svg>
     <figcaption className={`text-center leading-tight text-ink/70 ${size === "sm" ? "text-[13px]" : "text-[14px]"}`}>{label}</figcaption>
   </figure>
 );
 
-export const FlatLay = ({ outfit, c }: { outfit: Outfit; c: Copy }) => {
+export const FlatLay = ({
+  outfit,
+  c,
+  style,
+  names,
+  styleName,
+  onChangeStyle,
+}: {
+  outfit: Outfit;
+  c: Copy;
+  style: Style;
+  names: Namer;
+  styleName: string;
+  onChangeStyle: () => void;
+}) => {
   const tops: { kind: string; label: string }[] = [
-    { kind: outfit.top, label: c.topName[outfit.top] },
-    ...outfit.layers.map((l: Layer) => ({ kind: l, label: cap(c.layer[l]) })),
+    { kind: outfit.top, label: names.item(outfit.top) },
+    ...outfit.layers.map((l: Layer) => ({ kind: l, label: names.item(l) })),
   ];
+  const shoes = shoeKind(outfit.shoes, outfit.wetShoes);
   const extras = outfit.extras.map((e: Extra) => ({ kind: e, label: cap(c.extra[e]) }));
   let d = 0;
   const next = () => (d += 70);
@@ -303,19 +323,29 @@ export const FlatLay = ({ outfit, c }: { outfit: Outfit; c: Copy }) => {
             "repeating-linear-gradient(0deg, rgba(255,255,255,0.18) 0 1px, transparent 1px 4px), repeating-linear-gradient(90deg, rgba(42,31,23,0.05) 0 1px, transparent 1px 5px)",
         }}
       />
-      <div className="relative">
+      {/* Style switch: opens the style picker in Settings */}
+      <button
+        type="button"
+        onClick={onChangeStyle}
+        className="absolute end-3 top-3 z-10 inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-card/90 px-3 text-[14px] font-medium text-ink shadow-sm transition hover:bg-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-copper"
+      >
+        <TbHanger aria-hidden className="text-[17px]" />
+        <span className="text-ink/60">{styleName}</span>
+        <span className="underline decoration-ink/30 underline-offset-2">{c.changeStyle}</span>
+      </button>
+      <div className="relative pt-8">
         <div className={`grid gap-3 ${tops.length >= 3 ? "grid-cols-3" : tops.length === 2 ? "grid-cols-2" : "grid-cols-1"}`}>
           {tops.map((t) => (
-            <Item key={t.kind} kind={t.kind} label={t.label} size="lg" delay={next()} />
+            <Item key={`${style}-${t.kind}`} kind={t.kind} label={t.label} size="lg" delay={next()} style={style} />
           ))}
         </div>
         <div className="mt-5 grid grid-cols-[1fr_1fr_auto] items-end gap-3">
-          <Item key={outfit.bottom} kind={outfit.bottom} label={c.bottomName[outfit.bottom]} size="md" delay={next()} />
-          <Item key={outfit.shoes} kind={outfit.shoes} label={c.shoes(outfit.shoes, outfit.wetShoes)} size="md" delay={next()} />
+          <Item key={`${style}-${outfit.bottom}`} kind={outfit.bottom} label={names.item(outfit.bottom)} size="md" delay={next()} style={style} />
+          <Item key={`${style}-${shoes}`} kind={shoes} label={names.item(shoes)} size="md" delay={next()} style={style} />
           {extras.length > 0 && (
             <div className={`grid gap-x-2 gap-y-3 ${extras.length > 2 ? "grid-cols-2" : "grid-cols-1"}`}>
               {extras.map((e) => (
-                <Item key={e.kind} kind={e.kind} label={e.label} size="sm" delay={next()} />
+                <Item key={e.kind} kind={e.kind} label={e.label} size="sm" delay={next()} style={style} />
               ))}
             </div>
           )}

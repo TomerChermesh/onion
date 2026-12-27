@@ -42,6 +42,7 @@ import {
   Tab,
 } from "./lib/plan";
 import { localAdjust, recommend } from "./lib/recommend";
+import { namer, STYLE_COPY } from "./lib/styles";
 
 const MAX_STOPS = 6;
 const pointKey = (s: { lat: number; lon: number }) => `${s.lat.toFixed(2)},${s.lon.toFixed(2)}`;
@@ -70,6 +71,7 @@ export const App = () => {
 
   const { stops, feel, lang, unit } = saved;
   const c = COPY[lang];
+  const names = useMemo(() => namer(lang, saved.style), [lang, saved.style]);
   const update = useCallback((patch: Partial<Saved>) => setSaved((s) => ({ ...s, ...patch })), []);
 
   useEffect(() => save(saved), [saved]);
@@ -377,10 +379,24 @@ export const App = () => {
                 </p>
               )}
               {load.status === "ok" && !outfit && <p className="py-16 text-[18px] text-ink/70">{c.noHours}</p>}
-              {outfit && <Result outfit={outfit} c={c} notes={notes} unit={unit} onHow={() => go("how")} />}
+              {outfit && <Result
+                  outfit={outfit}
+                  c={c}
+                  notes={notes}
+                  unit={unit}
+                  onHow={() => go("how")}
+                  style={saved.style}
+                  names={names}
+                  styleName={STYLE_COPY[lang][saved.style].name}
+                  onChangeStyle={() => {
+                    go("settings");
+                    // Wait for the settings page to render, then jump to the style picker
+                    requestAnimationFrame(() => document.getElementById("style")?.scrollIntoView({ behavior: "smooth" }));
+                  }}
+                />}
             </section>
 
-            <DayTimeline stops={withHours} feel={feel} climate={climate} unit={unit} c={c} />
+            <DayTimeline stops={withHours} feel={feel} climate={climate} unit={unit} c={c} names={names} />
 
             <div className="pb-14">
               <button type="button" onClick={() => go("plan")} className={`${button} bg-ink text-paper hover:bg-ink/90`}>
@@ -471,7 +487,7 @@ export const App = () => {
 
         {tab === "how" && (
           <>
-            <How c={c} enabled={config?.sources ?? []} unit={unit} climateNote={climateNote} />
+            <How c={c} enabled={config?.sources ?? []} unit={unit} climateNote={climateNote} names={names} />
             {config?.feedback && (
               <div className="mx-auto max-w-3xl">
                 <Feedback c={c} lang={lang} context="how" />

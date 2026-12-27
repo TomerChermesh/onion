@@ -36,6 +36,8 @@ export interface Saved {
   calendarLinked: boolean;
   /** Shift thresholds by what the place's past week was like */
   localClimate: boolean;
+  /** Clothing style: what the items look like and are called */
+  style: import("./styles").Style;
 }
 
 const KEY = "onion:v1";
@@ -51,7 +53,7 @@ export const freshSaved = (): Saved => {
   // Fahrenheit for the few places that still use it
   const unit: Unit = /^en-(US|LR|MM)|-(BS|BZ|KY|PW)$/i.test(navigator.language ?? "") ? "f" : "c";
   // No made-up starting place: Onion waits for a location or a search
-  return { stops: [], feel: "normal", lang, unit, home: null, autoLocate: false, calendarLinked: false, localClimate: true };
+  return { stops: [], feel: "normal", lang, unit, home: null, autoLocate: false, calendarLinked: false, localClimate: true, style: "casual" };
 };
 
 export const loadSaved = (): Saved => {

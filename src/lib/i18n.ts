@@ -1,5 +1,6 @@
 import { SourceId } from "../../shared/types";
 import { Bottom, Extra, Layer, Outfit, Shoes, Top } from "./recommend";
+import { Namer } from "./styles";
 import { Lang, Unit } from "./plan";
 
 // Hebrew copy avoids gendered imperatives ("כדאי לקחת", not "קח/קחי").
@@ -16,6 +17,9 @@ const he = {
   thresholdHead: ["השעה הכי קרה מרגישה", "מה עולה מעל"],
   rulesTitle: "רוח, גשם ושמש",
   editPlan: "עריכת הלו״ז",
+  changeStyle: "שינוי",
+  styleTitle: "סגנון לבוש",
+  styleHint: "ההמלצה נשארת אותה המלצה. הסגנון קובע איך הבגדים נראים ואיך קוראים להם.",
   onboardTitle: "מאיפה יוצאים היום?",
   onboardBody: "כדי לקרוא את התחזית, Onion צריך מקום. אפשר לשתף מיקום או לחפש עיר.",
   dayTitle: "לאורך היום",
@@ -183,6 +187,9 @@ const en: Copy = {
   thresholdHead: ["Coldest hour feels", "On top"],
   rulesTitle: "Wind, rain and sun",
   editPlan: "Edit plan",
+  changeStyle: "Change",
+  styleTitle: "Clothing style",
+  styleHint: "The advice stays the same. The style decides what the clothes look like and what they're called.",
   onboardTitle: "Where are you starting today?",
   onboardBody: "Onion needs a place to read the forecast. Share your location or search for a city.",
   dayTitle: "Through the day",
@@ -379,10 +386,10 @@ export const weatherNote = (c: Copy, o: Outfit, fmt: (t: number) => string, unit
 };
 
 /** The one-paragraph answer under the headline */
-export const outfitSentence = (c: Copy, o: Outfit, fmt: (t: number) => string, unit: Unit = "c") => {
-  const first = `${c.topBottom[o.top][o.bottom]}.`;
+export const outfitSentence = (c: Copy, o: Outfit, fmt: (t: number) => string, unit: Unit, n: Namer) => {
+  const first = `${c.and([n.item(o.top), n.inline(o.bottom)])}.`;
   if (!o.layers.length) return `${first} ${c.noLayers}`;
-  const list = c.and(o.layers.map((l) => c.layer[l]));
+  const list = c.and(o.layers.map((l) => n.inline(l)));
   if (o.carry) {
     const [a, b] = [o.coldest, o.warmest].sort((x, y) => x.t - y.t);
     return `${first} ${c.carry(list, deg(a.value, unit), fmt(a.t), deg(b.value, unit), fmt(b.t))}`;

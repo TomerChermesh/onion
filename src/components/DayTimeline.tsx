@@ -4,6 +4,7 @@ import { Copy, deg, windFmt } from "../lib/i18n";
 import { Feel, fmtHour, Unit } from "../lib/plan";
 import { Layer, recommend } from "../lib/recommend";
 import { SkyIcon } from "./SkyIcon";
+import { Namer } from "../lib/styles";
 
 interface Segment {
   stop: string;
@@ -30,12 +31,14 @@ export const DayTimeline = ({
   climate,
   unit,
   c,
+  names,
 }: {
   stops: { name: string; hours: MergedHour[] }[];
   feel: Feel;
   climate: number;
   unit: Unit;
   c: Copy;
+  names: Namer;
 }) => {
   const segments = segmentsOf(stops);
   if (segments.length < 2) return null;
@@ -55,25 +58,25 @@ export const DayTimeline = ({
 
     const actions: { text: string; kind: "on" | "off" | "same" | "wet" | "rain" | "wind" }[] = [];
     if (prev === null) {
-      actions.push({ text: worn.length ? c.startWith(c.and(worn.map((l) => c.layer[l]))) : c.startBare, kind: "same" });
+      actions.push({ text: worn.length ? c.startWith(c.and(worn.map((l) => names.inline(l)))) : c.startBare, kind: "same" });
     } else {
       const was = prev;
-      worn.filter((l) => !was.includes(l)).forEach((l) => actions.push({ text: c.putOn(c.layer[l]), kind: "on" }));
+      worn.filter((l) => !was.includes(l)).forEach((l) => actions.push({ text: c.putOn(names.inline(l)), kind: "on" }));
       was
         .filter((l) => !worn.includes(l))
         .reverse()
-        .forEach((l) => actions.push({ text: c.takeOff(c.layer[l]), kind: "off" }));
+        .forEach((l) => actions.push({ text: c.takeOff(names.inline(l)), kind: "off" }));
     }
     if (wet && !prevWet) actions.push({ text: c.umbrellaOut, kind: "wet" });
     // Nothing to change: say what stays on, so it's clear what you should be wearing
-    if (!actions.length) actions.push({ text: worn.length ? c.keepOn(c.and(worn.map((l) => c.layer[l]))) : c.stillBare, kind: "same" });
+    if (!actions.length) actions.push({ text: worn.length ? c.keepOn(c.and(worn.map((l) => names.inline(l)))) : c.stillBare, kind: "same" });
     // Weather worth knowing about in this stretch, shown after what to do
     if (o.rain && o.rain.chance >= 40) actions.push({ text: c.rainUpTo(Math.round(o.rain.chance)), kind: "rain" });
     if (o.windiest.value >= 40) actions.push({ text: c.gusts(windFmt(o.windiest.value, unit)), kind: "wind" });
 
     prev = worn;
     prevWet = wet;
-    const outfitNow = [c.topName[o.top], ...worn.map((l) => c.layer[l])].map((x) => x.replace(/^(a |an )/, ""));
+    const outfitNow = [names.item(o.top), ...worn.map((l) => names.item(l))].map((x, i) => (i && c.dir === "ltr" ? x.toLowerCase() : x));
     return { seg, actions, outfitNow, min: Math.min(...feels), max: Math.max(...feels), sky };
   });
 

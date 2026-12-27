@@ -2,11 +2,32 @@ import { TbAlertTriangle, TbDroplet, TbInfoCircle, TbTemperature, TbWind } from 
 import { Copy, deg, outfitSentence, rainFmt, weatherNote, windFmt } from "../lib/i18n";
 import { fmtHour, Unit } from "../lib/plan";
 import { Moment, Outfit } from "../lib/recommend";
+import { Namer, Style } from "../lib/styles";
 import { FlatLay } from "./FlatLay";
 
 const time = (t: number) => fmtHour(t);
 
-export const Result = ({ outfit, c, notes, unit, onHow }: { outfit: Outfit; c: Copy; notes: string[]; unit: Unit; onHow: () => void }) => {
+export const Result = ({
+  outfit,
+  c,
+  notes,
+  unit,
+  onHow,
+  style,
+  names,
+  styleName,
+  onChangeStyle,
+}: {
+  outfit: Outfit;
+  c: Copy;
+  notes: string[];
+  unit: Unit;
+  onHow: () => void;
+  style: Style;
+  names: Namer;
+  styleName: string;
+  onChangeStyle: () => void;
+}) => {
   const fact = (icon: React.ReactNode, label: string, value: string, detail: string) => (
     <div className="flex gap-3">
       <span className="mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink/[0.06] text-[19px] text-ink/70">{icon}</span>
@@ -32,13 +53,13 @@ export const Result = ({ outfit, c, notes, unit, onHow }: { outfit: Outfit; c: C
           {c.count(outfit.count)}
         </h1>
         <p className="mt-4 max-w-[36ch] text-pretty text-[19px] leading-snug text-ink/80 sm:text-[21px]">
-          {outfitSentence(c, outfit, time, unit)}
+          {outfitSentence(c, outfit, time, unit, names)}
           {weather && <> {weather}</>}
         </p>
       </div>
 
       <div className="md:col-start-1 md:row-span-2 md:row-start-1 md:self-center">
-        <FlatLay outfit={outfit} c={c} />
+        <FlatLay outfit={outfit} c={c} style={style} names={names} styleName={styleName} onChangeStyle={onChangeStyle} />
       </div>
 
       <div className="md:col-start-2">

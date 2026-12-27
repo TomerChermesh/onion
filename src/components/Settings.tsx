@@ -4,6 +4,7 @@ import { Copy } from "../lib/i18n";
 import { Lang, Place, Saved, Unit } from "../lib/plan";
 import { Choice, Toggle } from "./Choice";
 import { PlaceSearch } from "./PlaceSearch";
+import { StylePicker } from "./StylePicker";
 
 type GeoState = "granted" | "denied" | "prompt" | "unsupported";
 
@@ -95,6 +96,12 @@ export const Settings = ({
           />
         </Row>
       </Card>
+
+      <section id="style" className="scroll-mt-6 rounded-3xl bg-card px-5 shadow-[0_1px_0_rgba(42,31,23,0.06),0_8px_24px_-16px_rgba(42,31,23,0.35)] sm:px-7">
+        <h2 className="pt-6 text-[1.3rem] font-bold tracking-tight text-ink">{c.styleTitle}</h2>
+        <p className="mt-0.5 text-[15px] leading-snug text-ink/60">{c.styleHint}</p>
+        <StylePicker value={saved.style} lang={saved.lang} label={c.styleTitle} onChange={(style) => update({ style })} />
+      </section>
 
       <Card title={c.locationTitle}>
         <div className="py-5">

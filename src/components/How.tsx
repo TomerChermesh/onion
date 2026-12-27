@@ -1,6 +1,7 @@
 import { SourceId } from "../../shared/types";
 import { Copy, deg, SOURCE_LINKS, SOURCE_NAMES } from "../lib/i18n";
 import { Unit } from "../lib/plan";
+import { ItemKind, Namer } from "../lib/styles";
 
 const ALL: SourceId[] = ["open-meteo", "met-norway", "google", "accuweather"];
 
@@ -13,7 +14,7 @@ const ROWS: [number | null, number | null, string[]][] = [
   [null, 7, ["sweater", "coat"]],
 ];
 
-export const How = ({ c, enabled, unit, climateNote }: { c: Copy; enabled: SourceId[]; unit: Unit; climateNote: string | null }) => {
+export const How = ({ c, enabled, unit, climateNote, names }: { c: Copy; enabled: SourceId[]; unit: Unit; climateNote: string | null ; names: Namer }) => {
   const range = (lo: number | null, hi: number | null) =>
     lo == null ? `< ${deg(hi!, unit)}` : hi == null ? `≥ ${deg(lo, unit)}` : `${deg(lo, unit)}–${deg(hi, unit)}`;
 
@@ -45,7 +46,7 @@ export const How = ({ c, enabled, unit, climateNote }: { c: Copy; enabled: Sourc
                   {range(lo, hi)}
                 </td>
                 <td className="px-4 py-3 text-ink/80">
-                  {layers.length ? c.and(layers.map((l) => c.layer[l as keyof typeof c.layer])) : c.none}
+                  {layers.length ? c.and(layers.map((l, i) => (i ? names.inline(l as ItemKind) : names.item(l as ItemKind)))) : c.none}
                 </td>
               </tr>
             ))}
