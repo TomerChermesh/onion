@@ -12,6 +12,7 @@ const he = {
   dayLabel: "איזה יום",
   feelLabel: "בדרך כלל",
   feel: { cold: "קר לי", normal: "רגיל", warm: "חם לי" },
+  dialHint: "אפשר לסובב",
   langSwitch: "English",
   count: (n: number) => (n === 1 ? "יום של שכבה אחת" : `יום של ${n} שכבות`),
   topBottom: {
@@ -106,7 +107,8 @@ const en: Copy = {
   tomorrow: "Tomorrow",
   dayLabel: "Which day",
   feelLabel: "I usually feel",
-  feel: { cold: "Cold", normal: "Fine", warm: "Warm" },
+  feel: { cold: "Cold", normal: "Just right", warm: "Warm" },
+  dialHint: "Turn the dial",
   langSwitch: "עברית",
   count: (n) => (n === 1 ? "A one-layer day" : `A ${n}-layer day`),
   topBottom: {

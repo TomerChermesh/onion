@@ -9,14 +9,14 @@
   <img src="https://img.shields.io/badge/Cloudflare-Pages-9B3354?style=flat-square&labelColor=2A1F17" alt="Cloudflare Pages">
 </p>
 
-**Onion** tells you what to wear today. Add where you'll be and when, and it reads up to four weather forecasts for each place, hour by hour. Then it answers in plain terms: short or long sleeves, how many layers, shorts or pants, flip-flops or closed shoes, and whether to bring an umbrella. A small onion character puts the outfit on so you can see it at a glance. Works in Hebrew and English.
+**Onion** tells you what to wear today. Add where you'll be and when, and it reads up to four weather forecasts for each place, hour by hour. Then it answers in plain terms: short or long sleeves, how many layers, shorts or pants, flip-flops or closed shoes, and whether to bring an umbrella. The outfit is laid out from above, like packing for the day, so you can see it at a glance. Works in Hebrew and English.
 
 **[→ Open Onion](https://onion.tomerchermesh.com)**
 
 ## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/today-desktop.png" alt="Onion's answer for a day with three stops: 'A 3-layer day', long sleeves, a sweatshirt and a jacket, with the onion character dressed to match and holding an umbrella" width="100%">
+  <img src="docs/screenshots/today-desktop.png" alt="Onion's answer for a day with three stops: 'A 3-layer day', with long sleeves, a sweatshirt, a jacket, long pants, boots, an umbrella and sunglasses laid out on a linen surface" width="100%">
   <br><sub><b>The answer.</b> The headline counts layers, the sentence says when you'll need them, and the coldest, warmest and wettest moments show where the advice comes from.</sub>
 </p>
 
@@ -35,12 +35,12 @@
 
 ## Features
 
-- **👕 An outfit, not a forecast:** sleeves, layers, bottoms, shoes and extras (umbrella, sunglasses, cap, sunscreen, scarf, beanie), drawn on the onion and written out in one sentence.
+- **👕 An outfit, not a forecast:** sleeves, layers, bottoms, shoes and extras (umbrella, sunglasses, cap, sunscreen, scarf, beanie), laid out as a flat-lay and written out in one sentence. Items drop into place when the answer changes.
 - **🧅 Layers you can take off:** the warmest hour decides what goes underneath and the coldest hour decides what goes on top. When the gap is wide, Onion says so and tells you when each extreme hits.
 - **📍 A plan with places and times:** up to six stops a day, today or tomorrow. Each one is forecast at its own location, so a morning in Tel Aviv and an evening in Jerusalem are dressed for separately.
 - **📅 Google Calendar import:** pulls that day's timed events that have a location and turns them into stops. Events are read in the browser and never stored.
 - **🌦️ Several forecasts, one answer:** Open-Meteo and MET Norway are always on, Google Weather and AccuWeather switch on when their keys are set. Onion takes the middle value per hour, and tells you when sources disagree by 3° or more or when one didn't answer.
-- **🥶 Runs cold or warm?** One switch shifts every threshold by 3°.
+- **🥶 Runs cold or warm?** Turn the thermostat dial (drag, tap or arrow keys) to shift every threshold by 3°. Today and tomorrow sit on a day/night switch.
 - **🎨 Changes with the weather:** the page tint warms up on a one-layer day and cools down on a coat day.
 - **🔒 Private by default:** no account. Your plan stays in `localStorage`, and coordinates are rounded to about 1 km before they leave the server.
 
@@ -87,7 +87,7 @@ React app (Vite)                         /api/* (one router, two runtimes)
 
 | Layer | Tools |
 | :- | :- |
-| Frontend | React 18, TypeScript, Vite, Tailwind CSS, react-icons (Tabler) |
+| Frontend | React 18, TypeScript, Vite, Tailwind CSS, hand-drawn SVG items, react-icons (Tabler) |
 | Type | Rubik, self-hosted, Hebrew and Latin |
 | Backend | Cloudflare Pages Functions, Cloudflare Cache API |
 | Weather | Open-Meteo, MET Norway Locationforecast 2.0, Google Maps Platform Weather API, AccuWeather Core Weather |
@@ -130,7 +130,7 @@ Onion is built for **Cloudflare Pages**:
 
 ```text
 src/App.tsx             Page: controls, result, day plan
-src/components/         Onion figure, logo, result, stop row, place search, footer
+src/components/         Flat-lay, controls (dial, day switch), logo, result, stop row, place search, footer
 src/lib/                Merging sources, outfit rules, copy (he/en), plan storage, calendar
 server/                 The API: router, forecast, geocoding, cache
 server/providers/       One adapter per weather source

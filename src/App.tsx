@@ -4,7 +4,7 @@ import { AppConfig, ForecastResponse, SourceId } from "../shared/types";
 import { Footer } from "./components/Footer";
 import { Logo } from "./components/OnionMark";
 import { Result } from "./components/Result";
-import { Segmented } from "./components/Segmented";
+import { DayFlip, FeelDial } from "./components/Controls";
 import { StopRow } from "./components/StopRow";
 import { MergedHour, mergePoint } from "./lib/aggregate";
 import { fetchConfig, fetchForecast, reversePlace, searchPlaces } from "./lib/api";
@@ -195,25 +195,9 @@ export const App = () => {
       </header>
 
       <main className="mx-auto max-w-6xl px-5 sm:px-8">
-        <div className="mt-6 flex flex-wrap items-center gap-3">
-          <Segmented<Day>
-            label={c.dayLabel}
-            value={day}
-            onChange={setDay}
-            options={[
-              { value: "today", label: c.today },
-              { value: "tomorrow", label: c.tomorrow },
-            ]}
-          />
-          <div className="flex items-center gap-2">
-            <span className="text-[14px] text-ink/60">{c.feelLabel}</span>
-            <Segmented<Feel>
-              label={c.feelLabel}
-              value={feel}
-              onChange={(f) => update({ feel: f })}
-              options={(["cold", "normal", "warm"] as Feel[]).map((f) => ({ value: f, label: c.feel[f] }))}
-            />
-          </div>
+        <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-4">
+          <DayFlip value={day} onChange={setDay} c={c} />
+          <FeelDial value={feel} onChange={(f) => update({ feel: f })} c={c} />
         </div>
 
         <section className="py-8 sm:py-12" aria-live="polite">
