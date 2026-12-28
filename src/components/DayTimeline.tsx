@@ -12,16 +12,19 @@ interface Segment {
 }
 
 // Long stops are cut into stretches of about four hours, so a whole day in one place
-// still shows when the layers go on and come off.
+// still shows when the layers go on and come off. Stops can overlap (a calendar event inside
+// a day at home), so the stretches are put back in time order.
 const segmentsOf = (stops: { name: string; hours: MergedHour[] }[]): Segment[] =>
-  stops.flatMap((s) => {
+  stops
+    .flatMap((s) => {
     if (s.hours.length <= 5) return s.hours.length ? [{ stop: s.name, hours: s.hours }] : [];
     const parts = Math.ceil(s.hours.length / 4);
     const size = Math.ceil(s.hours.length / parts);
     return Array.from({ length: parts }, (_, i) => ({ stop: s.name, hours: s.hours.slice(i * size, (i + 1) * size) })).filter(
       (x) => x.hours.length,
     );
-  });
+  })
+    .sort((a, b) => a.hours[0].t - b.hours[0].t);
 
 const SEVERITY = ["clear", "partly", "cloudy", "fog", "drizzle", "rain", "snow", "storm"];
 
