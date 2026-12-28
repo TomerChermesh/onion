@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { TbDeviceMobileDown, TbShare2, TbSquarePlus, TbX } from "react-icons/tb";
+import { TbDeviceMobileDown, TbDotsVertical, TbShare2, TbSquarePlus, TbX } from "react-icons/tb";
 import { Copy } from "../lib/i18n";
 
 /** Chrome and Edge on Android hand this over before they would show their own install prompt */
@@ -52,11 +52,13 @@ export const useInstall = () => {
     };
   }
   if (isIos()) return { mode: "ios" as const };
-  return { mode: "none" as const };
+  // Android browsers that didn't offer a prompt still have it in their menu
+  if (/android/i.test(navigator.userAgent)) return { mode: "android" as const };
+  return { mode: "desktop" as const };
 };
 
 /** The iPhone steps: Safari has no install button a page can press */
-export const IosSteps = ({ c, onClose }: { c: Copy; onClose: () => void }) => (
+export const IosSteps = ({ c, onClose, android }: { c: Copy; onClose: () => void; android?: boolean }) => (
   <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-3 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="install-title" onClick={onClose}>
     <div className="w-full max-w-md rounded-[28px] bg-card p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
       <div className="flex items-start justify-between gap-4">
@@ -70,18 +72,18 @@ export const IosSteps = ({ c, onClose }: { c: Copy; onClose: () => void }) => (
       <ol className="mt-4 space-y-3 text-[17px] text-ink">
         <li className="flex items-center gap-3">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-ink/[0.06] text-[22px] text-[#2F6FD6]">
-            <TbShare2 aria-hidden />
+            {android ? <TbDotsVertical aria-hidden /> : <TbShare2 aria-hidden />}
           </span>
-          {c.iosStep1}
+          {android ? c.androidStep1 : c.iosStep1}
         </li>
         <li className="flex items-center gap-3">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-ink/[0.06] text-[22px]">
             <TbSquarePlus aria-hidden />
           </span>
-          {c.iosStep2}
+          {android ? c.androidStep2 : c.iosStep2}
         </li>
       </ol>
-      <p className="mt-4 text-[14px] leading-snug text-ink/60">{c.iosSafariNote}</p>
+      <p className="mt-4 text-[14px] leading-snug text-ink/60">{android ? c.androidNote : c.iosSafariNote}</p>
     </div>
   </div>
 );
@@ -98,7 +100,8 @@ export const InstallCard = ({ c }: { c: Copy }) => {
   });
   const [steps, setSteps] = useState(false);
 
-  if (dismissed || install.mode === "installed" || install.mode === "none") return null;
+  // The card is for phones; on a computer the Settings row explains it instead
+  if (dismissed || install.mode === "installed" || install.mode === "desktop") return null;
 
   const dismiss = () => {
     setDismissed(true);
@@ -110,6 +113,7 @@ export const InstallCard = ({ c }: { c: Copy }) => {
   };
 
   const cta = () => (install.mode === "prompt" ? install.install() : setSteps(true));
+  const android = install.mode === "android";
   const ctaClass =
     "min-h-[44px] items-center justify-center rounded-full bg-ink px-5 text-[15px] font-medium text-paper hover:bg-ink/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper";
 
@@ -139,7 +143,7 @@ export const InstallCard = ({ c }: { c: Copy }) => {
       <button type="button" onClick={cta} className={`mt-3 flex w-full sm:hidden ${ctaClass}`}>
         {c.installCta}
       </button>
-      {steps && <IosSteps c={c} onClose={() => setSteps(false)} />}
+      {steps && <IosSteps c={c} android={android} onClose={() => setSteps(false)} />}
     </section>
   );
 };
