@@ -169,6 +169,16 @@ const he = {
   calSkipped: (names: string) => `לא מצאנו את המקום של: ${names}.`,
   calError: "לא הצלחנו לקרוא את היומן.",
   fromCal: "מהיומן",
+  notifWear: (items: string) => `היום: ${items}`,
+  notifBare: (top: string) => `היום: ${top}, בלי שכבות`,
+  notifSwing: (a: string, ta: string, b: string, tb: string) => `${a} ב-${ta}, ${b} ב-${tb}`,
+  notifFeels: (range: string) => `מרגיש ${range}`,
+  notifRain: (t: string, p: number) => `גשם מ-${t} (${p}%)`,
+  notifWind: (w: string, t: string) => `משבים עד ${w} ב-${t}`,
+  notifHood: "מעיל עם כובע, לא מטרייה",
+  notifSun: "קרם הגנה וכובע",
+  notifSnow: "שלג בדרך",
+  notifDry: "בלי גשם",
   tripTitle: "טיול",
   tripIntro: "לאן נוסעים ומתי? Onion בודק את התחזית שם ומכין רשימת אריזה.",
   tripWhere: "לאן",
@@ -438,6 +448,16 @@ const en: Copy = {
   calSkipped: (names) => `Couldn't find the place for: ${names}.`,
   calError: "Couldn't read your calendar.",
   fromCal: "From calendar",
+  notifWear: (items) => `Today: ${items}`,
+  notifBare: (top) => `Today: ${top}, no layers`,
+  notifSwing: (a, ta, b, tb) => `${a} at ${ta}, ${b} at ${tb}`,
+  notifFeels: (range) => `Feels ${range}`,
+  notifRain: (t, p) => `Rain from ${t} (${p}%)`,
+  notifWind: (w, t) => `Gusts to ${w} at ${t}`,
+  notifHood: "Hood up, leave the umbrella",
+  notifSun: "Sunscreen and a cap",
+  notifSnow: "Snow on the way",
+  notifDry: "No rain",
   tripTitle: "Trip",
   tripIntro: "Where are you going, and when? Onion checks the forecast there and makes a packing list.",
   tripWhere: "Where",
@@ -587,6 +607,40 @@ export const weatherNote = (c: Copy, o: Outfit, fmt: (t: number) => string, unit
   }
   if (o.windy && !(o.rain && o.layers.includes("raincoat"))) notes.push(c.windNote(fmt(o.windiest.t), windFmt(o.windiest.value, unit)));
   return notes.join(" ");
+};
+
+/**
+ * The morning notification: the title says what to put on, the body when it matters and why.
+ * Short enough to read on a lock screen without opening it.
+ */
+export const notificationCopy = (c: Copy, o: Outfit, fmt: (t: number) => string, unit: Unit, n: Namer) => {
+  const lower = (s: string) => (c.dir === "ltr" ? s.charAt(0).toLowerCase() + s.slice(1) : s);
+  const hood = o.windy && o.layers.includes("raincoat");
+  const items = o.layers.map((l) => lower(n.item(l)));
+  if (o.extras.includes("umbrella")) items.push(lower(c.extra.umbrella));
+  const wear = items.length
+    ? c.notifWear(c.and(items))
+    : c.notifBare(lower(n.item(o.top)));
+  const rainy = o.rain && (o.rain.chance >= 40 || o.rain.total >= 1);
+  const icon = o.snow ? "❄️" : rainy ? "☔" : o.windy ? "💨" : o.count >= 3 ? "🧥" : o.uvMax >= 6 ? "☀️" : "🧅";
+
+  const parts: string[] = [];
+  if (o.carry) {
+    const [a, b] = [o.coldest, o.warmest].sort((x, y) => x.t - y.t);
+    parts.push(c.notifSwing(deg(a.value, unit), fmt(a.t), deg(b.value, unit), fmt(b.t)));
+  } else {
+    const lo = deg(o.coldest.value, unit);
+    const hi = deg(o.warmest.value, unit);
+    parts.push(c.notifFeels(lo === hi ? lo : `\u2066${lo}–${hi}\u2069`));
+  }
+  if (o.snow) parts.push(c.notifSnow);
+  else if (rainy) parts.push(c.notifRain(fmt(o.rain!.from), Math.round(o.rain!.chance)));
+  else if (o.windy) parts.push(c.notifWind(windFmt(o.windiest.value, unit), fmt(o.windiest.t)));
+  else parts.push(c.notifDry);
+  if (hood) parts.push(c.notifHood);
+  else if (o.uvMax >= 6) parts.push(c.notifSun);
+
+  return { title: `${icon} ${wear}`, body: parts.join(" · ") };
 };
 
 /** The one-paragraph answer under the headline */

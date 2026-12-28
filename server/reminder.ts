@@ -4,7 +4,7 @@
 
 import { mergePoint, MergedHour } from "../src/lib/aggregate";
 import { exposuresFor } from "../src/lib/exposure";
-import { COPY, outfitSentence, weatherNote } from "../src/lib/i18n";
+import { COPY, notificationCopy } from "../src/lib/i18n";
 import type { Feel, Lang, Mode, Stop, Unit } from "../src/lib/plan";
 import { localAdjust, recommend } from "../src/lib/recommend";
 import { namer, Style, STYLES } from "../src/lib/styles";
@@ -179,10 +179,8 @@ export const adviceFor = async (plan: ReminderPlan, tz: string, env: Env, t = Da
   const c = COPY[plan.lang];
   const fmt = (ts: number) =>
     new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(ts * 1000));
-  const body = [outfitSentence(c, outfit, fmt, plan.unit, namer(plan.lang, plan.style)), weatherNote(c, outfit, fmt, plan.unit)]
-    .filter(Boolean)
-    .join(" ");
-  return { title: c.count(outfit.count), body, lang: plan.lang, dir: c.dir, url: "/" };
+  const { title, body } = notificationCopy(c, outfit, fmt, plan.unit, namer(plan.lang, plan.style));
+  return { title, body, lang: plan.lang, dir: c.dir, url: "/" };
 };
 
 const vapid = (env: Env): VapidKeys | null =>
