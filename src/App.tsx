@@ -105,13 +105,13 @@ export const App = () => {
     stops.forEach((s) => seen.set(pointKey(s), { lat: s.lat, lon: s.lon }));
     return [...seen.values()];
   }, [stops]);
-  const pointsKey = points.map(pointKey).join("|");
+  const pointsKey = points.map(pointKey).join("|") + `|off:${saved.sourcesOff.join(",")}`;
 
   const loadForecast = useCallback(() => {
     if (!points.length) return;
     const id = ++reqId.current;
     setLoad((l) => (l.status === "ok" ? l : { status: "loading" }));
-    fetchForecast(points)
+    fetchForecast(points, saved.sourcesOff)
       .then((data) => id === reqId.current && setLoad({ status: "ok", data }))
       .catch(() => id === reqId.current && setLoad({ status: "error" }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -489,7 +489,7 @@ export const App = () => {
 
         {tab === "how" && (
           <>
-            <How c={c} enabled={config?.sources ?? []} unit={unit} climateNote={climateNote} names={names} />
+            <How c={c} enabled={config?.sources ?? []} off={saved.sourcesOff} unit={unit} climateNote={climateNote} names={names} />
             {config?.feedback && (
               <div className="mx-auto max-w-3xl">
                 <Feedback c={c} lang={lang} context="how" />
@@ -508,6 +508,7 @@ export const App = () => {
               locate={() => geolocate(setHome)}
               busy={busy}
               calendarReady={!!config?.googleClientId}
+              available={config?.sources ?? []}
               onConnectCalendar={importCalendar}
               onDisconnectCalendar={() => {
                 disconnectCalendar();

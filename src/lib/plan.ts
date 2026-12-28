@@ -38,6 +38,8 @@ export interface Saved {
   localClimate: boolean;
   /** Clothing style: what the items look like and are called */
   style: import("./styles").Style;
+  /** Forecast sources the user switched off */
+  sourcesOff: import("../../shared/types").SourceId[];
 }
 
 const KEY = "onion:v1";
@@ -53,7 +55,7 @@ export const freshSaved = (): Saved => {
   // Fahrenheit for the few places that still use it
   const unit: Unit = /^en-(US|LR|MM)|-(BS|BZ|KY|PW)$/i.test(navigator.language ?? "") ? "f" : "c";
   // No made-up starting place: Onion waits for a location or a search
-  return { stops: [], feel: "normal", lang, unit, home: null, autoLocate: false, calendarLinked: false, localClimate: true, style: "casual" };
+  return { stops: [], feel: "normal", lang, unit, home: null, autoLocate: false, calendarLinked: false, localClimate: true, style: "casual", sourcesOff: [] };
 };
 
 export const loadSaved = (): Saved => {
@@ -63,7 +65,7 @@ export const loadSaved = (): Saved => {
     if (raw) {
       const s = JSON.parse(raw) as Partial<Saved>;
       // Older saves lack the newer settings; fill them in
-      if (Array.isArray(s.stops)) return { ...fresh, ...s, stops: s.stops, home: s.home ?? (s.stops[0] ? { name: s.stops[0].name, detail: s.stops[0].detail, lat: s.stops[0].lat, lon: s.stops[0].lon } : null) };
+      if (Array.isArray(s.stops)) return { ...fresh, ...s, stops: s.stops, sourcesOff: Array.isArray(s.sourcesOff) ? s.sourcesOff : [], home: s.home ?? (s.stops[0] ? { name: s.stops[0].name, detail: s.stops[0].detail, lat: s.stops[0].lat, lon: s.stops[0].lon } : null) };
     }
   } catch {
     // Storage can be blocked or hold an older shape; start fresh

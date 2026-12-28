@@ -3,7 +3,15 @@ import { HourPoint, Sky, SourceId } from "../shared/types";
 // Local development only (ONION_MOCK=1 in .env.local): believable winter-day data
 // so the UI can be built and screenshotted without network access. Never enabled in production.
 
-const OFFSET: Record<SourceId, number> = { "open-meteo": 0, "met-norway": -0.8, google: 0.6, accuweather: 1.1 };
+const OFFSET: Record<SourceId, number> = {
+  "open-meteo": 0,
+  "met-norway": -0.8,
+  weatherapi: 0.3,
+  pirate: -0.4,
+  nws: 0.2,
+  google: 0.6,
+  accuweather: 1.1,
+};
 
 export const mockHours = (id: SourceId, lat: number, lon: number): HourPoint[] => {
   const start = Math.floor(Date.now() / 3_600_000) * 3600 - 6 * 3600;

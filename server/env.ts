@@ -17,6 +17,10 @@ export interface Env {
   GOOGLE_CLIENT_ID?: string;
   /** Google Maps Platform key with the Weather API enabled. Optional. */
   GOOGLE_WEATHER_API_KEY?: string;
+  /** WeatherAPI.com key (free plan). Optional. */
+  WEATHERAPI_KEY?: string;
+  /** Pirate Weather key (free plan). Optional. */
+  PIRATEWEATHER_KEY?: string;
   /** AccuWeather Core Weather key. Optional. */
   ACCUWEATHER_API_KEY?: string;
   /** Local development only: serve generated sample data instead of calling providers */

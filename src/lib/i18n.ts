@@ -155,6 +155,10 @@ const he = {
   sourcesTitle: "מקורות התחזית",
   sourceOn: "פעיל",
   sourceOff: "לא מחובר באתר הזה",
+  sourceUserOff: "כבוי אצלך",
+  sourcesHint: "כל מקור דלוק נכנס לחישוב. אפשר לכבות מקור שלא סומכים עליו, לפחות אחד נשאר דלוק.",
+  sourceUsOnly: "רק למקומות בארה״ב, נדלק שם לבד",
+  sourceLastOne: "חייב להישאר מקור אחד לפחות",
   disclaimerTitle: "חשוב לדעת",
   disclaimers: [
     "התחזיות מגיעות מספקים חיצוניים ויכולות לטעות. ההמלצות של Onion הן כיוון כללי ולא ייעוץ. לפני יציאה במזג אוויר קיצוני כדאי לבדוק את ההנחיות הרשמיות.",
@@ -162,7 +166,7 @@ const he = {
     "ביבוא מהיומן, האירועים נקראים בדפדפן בלבד. רק המיקום של כל אירוע נשלח לחיפוש, והיומן לא נשמר אצלנו.",
     "Onion לא קשור ל-Google, ל-AccuWeather, ל-MET Norway או ל-Open-Meteo. Google ו-Google Calendar הם סימנים מסחריים של Google LLC. AccuWeather הוא סימן מסחרי של AccuWeather, Inc.",
   ],
-  credits: "נתוני מזג האוויר מגיעים מ-Open-Meteo ומ-MET Norway ברישיון CC BY 4.0, ומ-Google Weather ומ-AccuWeather כשהם מחוברים. המקומות מ-OpenStreetMap, © התורמים שלו.",
+  credits: "נתוני מזג האוויר מגיעים מ-Open-Meteo ומ-MET Norway ברישיון CC BY 4.0, משירות מזג האוויר האמריקאי למקומות בארה״ב, ומ-WeatherAPI.com, Pirate Weather, Google Weather ו-AccuWeather כשהם מחוברים. המקומות מ-OpenStreetMap, © התורמים שלו.",
   madeBy: "נבנה על ידי",
   author: "תומר חרמש",
   coffeeText: "Onion חינמי ובלי פרסומות. אם הוא חסך לך רטיבות, קפה עוזר להמשיך לפתח אותו.",
@@ -180,6 +184,7 @@ const he = {
   fbPrivacy: "המשוב נשמר בלי שם ובלי פרטי קשר, אז לא לכתוב כאן פרטים אישיים.",
   portfolio: "פורטפוליו",
   github: "קוד ב-GitHub",
+  privacy: "פרטיות",
 };
 
 type Copy = Omit<typeof he, "dir"> & { dir: "rtl" | "ltr" };
@@ -332,6 +337,10 @@ const en: Copy = {
   sourcesTitle: "Forecast sources",
   sourceOn: "On",
   sourceOff: "Not connected on this site",
+  sourceUserOff: "Off for you",
+  sourcesHint: "Every source that's on goes into the average. Turn off one you don't trust; at least one stays on.",
+  sourceUsOnly: "US places only, switches on there by itself",
+  sourceLastOne: "Keep at least one source on",
   disclaimerTitle: "Good to know",
   disclaimers: [
     "Forecasts come from third-party providers and can be wrong. Onion's suggestions are a rough guide, not advice. In extreme weather, check official guidance before you go out.",
@@ -339,7 +348,7 @@ const en: Copy = {
     "Calendar import reads your events in the browser. Only each event's location is sent for lookup, and your calendar is not stored.",
     "Onion is not affiliated with Google, AccuWeather, MET Norway or Open-Meteo. Google and Google Calendar are trademarks of Google LLC. AccuWeather is a trademark of AccuWeather, Inc.",
   ],
-  credits: "Weather data: Open-Meteo.com and MET Norway (CC BY 4.0), plus Google Weather and AccuWeather when connected. Places: © OpenStreetMap contributors.",
+  credits: "Weather data: Open-Meteo.com and MET Norway (CC BY 4.0), the US National Weather Service for US places, plus WeatherAPI.com, Pirate Weather, Google Weather and AccuWeather when connected. Places: © OpenStreetMap contributors.",
   madeBy: "Built by",
   author: "Tomer Chermesh",
   coffeeText: "Onion is free and has no ads. If it saved you from a soaking, a coffee helps keep it going.",
@@ -357,6 +366,7 @@ const en: Copy = {
   fbPrivacy: "Feedback is stored without your name or contact details, so leave personal details out.",
   portfolio: "Portfolio",
   github: "Code on GitHub",
+  privacy: "Privacy",
 };
 
 export const COPY: Record<Lang, Copy> = { he, en };
@@ -365,6 +375,9 @@ export type { Copy };
 export const SOURCE_NAMES: Record<SourceId, string> = {
   "open-meteo": "Open-Meteo",
   "met-norway": "MET Norway",
+  weatherapi: "WeatherAPI",
+  pirate: "Pirate Weather",
+  nws: "US National Weather Service",
   google: "Google Weather",
   accuweather: "AccuWeather",
 };
@@ -372,6 +385,9 @@ export const SOURCE_NAMES: Record<SourceId, string> = {
 export const SOURCE_LINKS: Record<SourceId, string> = {
   "open-meteo": "https://open-meteo.com/",
   "met-norway": "https://api.met.no/",
+  weatherapi: "https://www.weatherapi.com/",
+  pirate: "https://pirateweather.net/",
+  nws: "https://www.weather.gov/",
   google: "https://developers.google.com/maps/documentation/weather",
   accuweather: "https://www.accuweather.com/",
 };
