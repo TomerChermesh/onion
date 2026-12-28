@@ -2,6 +2,7 @@ import { AppConfig } from "../shared/types";
 import { Env } from "./env";
 import { enabledSources, handleForecast } from "./forecast";
 import { handleFeedback } from "./feedback";
+import { handleReminderDelete, handleReminderSave, handleReminderTest, handleReminderTick, pushEnabled } from "./reminder";
 import { handleGeocode, handleReverse } from "./geocode";
 
 const readJson = async (request: Request): Promise<unknown> => {
@@ -41,6 +42,7 @@ export const handleApi = async (request: Request, env: Env): Promise<Response> =
           googleClientId: env.GOOGLE_CLIENT_ID || null,
           sources: enabledSources(env),
           feedback: !!env.FEEDBACK_DB || !!env.ONION_MOCK,
+          push: pushEnabled(env) ?? (env.ONION_MOCK ? "mock" : null),
         };
         return Response.json(config);
       }
@@ -48,6 +50,14 @@ export const handleApi = async (request: Request, env: Env): Promise<Response> =
         return await handleForecast(await readJson(request), env);
       case "POST /api/feedback":
         return await handleFeedback(request, await readJson(request), env);
+      case "POST /api/reminder":
+        return await handleReminderSave(await readJson(request), env);
+      case "POST /api/reminder/delete":
+        return await handleReminderDelete(await readJson(request), env);
+      case "POST /api/reminder/test":
+        return await handleReminderTest(await readJson(request), env);
+      case "POST /api/reminder/tick":
+        return await handleReminderTick(request, env);
       case "GET /api/geocode":
         return await handleGeocode(url, env);
       case "GET /api/reverse":

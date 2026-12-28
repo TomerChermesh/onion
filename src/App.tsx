@@ -28,6 +28,7 @@ import { MergedHour, mergePoint } from "./lib/aggregate";
 import { fetchConfig, fetchForecast, reversePlace, searchPlaces } from "./lib/api";
 import { disconnectCalendar, hhmm, readDayEvents } from "./lib/calendar";
 import { exposuresFor } from "./lib/exposure";
+import { currentSubscription, syncReminder } from "./lib/reminder";
 import { COPY, deg, degDiff, SOURCE_NAMES } from "./lib/i18n";
 import {
   clearSaved,
@@ -95,6 +96,18 @@ export const App = () => {
   const update = useCallback((patch: Partial<Saved>) => setSaved((s) => ({ ...s, ...patch })), []);
 
   useEffect(() => save(saved), [saved]);
+  // With the morning reminder on, the server's copy of the plan follows every change (a moment later)
+  const reminderOn = saved.reminder.on && !!config?.push && config.push !== "mock";
+  const { week, dated, mode, sourcesOff, localClimate, style, reminder } = saved;
+  useEffect(() => {
+    if (!reminderOn) return;
+    const timer = setTimeout(async () => {
+      const sub = await currentSubscription().catch(() => null);
+      if (sub) syncReminder(sub, saved, saved.reminder).catch(() => undefined);
+    }, 1500);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reminderOn, week, dated, mode, feel, lang, unit, style, sourcesOff, localClimate, reminder]);
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = c.dir;
@@ -102,7 +115,7 @@ export const App = () => {
   useEffect(() => {
     fetchConfig()
       .then(setConfig)
-      .catch(() => setConfig({ googleClientId: null, sources: ["open-meteo", "met-norway"], feedback: false }));
+      .catch(() => setConfig({ googleClientId: null, sources: ["open-meteo", "met-norway"], feedback: false, push: null }));
   }, []);
 
   const go = (t: Tab) => {
@@ -162,7 +175,7 @@ export const App = () => {
   );
   // What the day actually puts you out in: outdoor stops whole, indoor ones only coming and going
   const withHours = useMemo(
-    () => exposuresFor(stops, (s) => merged.get(pointKey(s)), day, saved.mode),
+    () => exposuresFor(stops, (s) => merged.get(pointKey(s)), dayStart(day).getTime() / 1000, saved.mode),
     [stops, merged, day, saved.mode],
   );
 
@@ -554,6 +567,7 @@ export const App = () => {
               locate={() => geolocate(setHome)}
               busy={busy}
               calendarReady={!!config?.googleClientId}
+              vapidKey={config?.push ?? null}
               available={config?.sources ?? []}
               onConnectCalendar={importCalendar}
               onDisconnectCalendar={() => {

@@ -5,6 +5,7 @@ import { Copy, SOURCE_LINKS, SOURCE_NAMES } from "../lib/i18n";
 import { Lang, Place, Saved, Unit } from "../lib/plan";
 import { Choice, Toggle } from "./Choice";
 import { ModePicker } from "./ModePicker";
+import { ReminderCard } from "./Reminder";
 import { FeelDial } from "./Controls";
 import { PlaceSearch } from "./PlaceSearch";
 import { IosSteps, useInstall } from "./Install";
@@ -37,6 +38,7 @@ export const Settings = ({
   locate,
   busy,
   calendarReady,
+  vapidKey,
   available,
   onConnectCalendar,
   onDisconnectCalendar,
@@ -49,6 +51,7 @@ export const Settings = ({
   locate: () => void;
   busy: "locate" | "calendar" | null;
   calendarReady: boolean;
+  vapidKey: string | null;
   available: SourceId[];
   onConnectCalendar: () => void;
   onDisconnectCalendar: () => void;
@@ -118,6 +121,10 @@ export const Settings = ({
             <FeelDial value={saved.feel} onChange={(f) => update({ feel: f })} c={c} unit={saved.unit} />
           </div>
         </div>
+      </Card>
+
+      <Card title={c.reminderTitle}>
+        <ReminderCard saved={saved} update={update} vapidKey={vapidKey} c={c} />
       </Card>
 
       <Card title={c.modeTitle}>

@@ -57,6 +57,8 @@ export interface Saved {
   sourcesOff: import("../../shared/types").SourceId[];
   /** How you usually get around */
   mode: Mode;
+  /** Morning reminder settings on this device */
+  reminder: import("./reminder").ReminderSettings;
 }
 
 const KEY = "onion:v1";
@@ -72,7 +74,7 @@ export const freshSaved = (): Saved => {
   // Fahrenheit for the few places that still use it
   const unit: Unit = /^en-(US|LR|MM)|-(BS|BZ|KY|PW)$/i.test(navigator.language ?? "") ? "f" : "c";
   // No made-up starting place: Onion waits for a location or a search
-  return { week: [[], [], [], [], [], [], []], dated: {}, feel: "normal", lang, unit, home: null, autoLocate: false, calendarLinked: false, localClimate: true, style: "casual", sourcesOff: [], mode: "walk" };
+  return { week: [[], [], [], [], [], [], []], dated: {}, feel: "normal", lang, unit, home: null, autoLocate: false, calendarLinked: false, localClimate: true, style: "casual", sourcesOff: [], mode: "walk", reminder: { on: false, days: [0, 1, 2, 3, 4, 5, 6], at: "07:00", weekendAt: "09:00" } };
 };
 
 export const loadSaved = (): Saved => {

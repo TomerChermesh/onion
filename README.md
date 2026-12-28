@@ -53,6 +53,7 @@
 - **⚙️ Settings:** °C or °F, Hebrew or English (עב / EN), a default place for new stops, an option to start from your current location every time, and the Google Calendar connection.
 - **🌬️ Wind and rain, in the rules and on screen:** gusts and rain amounts change what you wear (a windbreaker, a raincoat instead of an umbrella, shoes that can get wet) and are shown with the time they hit.
 - **🌍 Works anywhere:** thresholds adjust to the place's past week, so the same 12° reads differently in Boston and in Tel Aviv. °C or °F, km/h or mph, mm or inches.
+- **⏰ Morning reminder:** pick the days and time (a later one at the weekend if you like) and get that day's advice as a notification. On iPhone it works from the app on the Home Screen.
 - **🗓️ A weekly routine:** each weekday has its usual plan (office days, gym days), set once and copied to other days. Editing just one date, or importing it from Google Calendar, makes a one-off for that date and leaves the routine alone.
 - **🚲 Indoors, outdoors and how you get there:** mark a stop as indoors and only the trip there and back counts. By car that's a dash from parking to the door (an umbrella at most), on a bike the ride's own wind is added and rain means a raincoat, not an umbrella. Set your usual way in Settings and change it per stop.
 - **🥶 Runs cold or warm?** Turn the thermostat dial in Settings (drag, tap or arrow keys) to shift every threshold by 3°. Pick any day of the coming week from the date strip.
@@ -135,6 +136,8 @@ npm run dev
 | `WEATHERAPI_KEY` | WeatherAPI.com as a source | A free key from weatherapi.com. The free plan covers three days, hour by hour |
 | `PIRATEWEATHER_KEY` | Pirate Weather as a source | A free key from pirateweather.net (10,000 calls a month), cached for an hour |
 | `FEEDBACK_DB` | The feedback form | A D1 binding (not a variable). Create the table with `migrations/0001_feedback.sql`. Without it the form is hidden |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_JWK` | Morning reminders | A P-256 key pair for Web Push; the private key as a JWK JSON string (secret). Needs `FEEDBACK_DB` with `migrations/0002_reminders.sql` |
+| `TICK_KEY` | Morning reminders | Shared secret; the cron Worker in `workers/reminder-tick` sends it every five minutes |
 | `FEEDBACK_SALT` | Feedback rate limiting | A random secret mixed into the sender hash |
 | `EMAIL_API_TOKEN`, `CF_ACCOUNT_ID`, `FEEDBACK_TO`, `FEEDBACK_FROM` | An email for each feedback | Cloudflare Email Sending: a token that can send email, the account ID, a verified destination address and a sender on a domain set up for sending. The feedback is saved in D1 either way |
 | `ONION_MOCK` | Offline development | Set to `1` to serve generated sample forecasts. Never set it in production |

@@ -61,4 +61,6 @@ export interface AppConfig {
   sources: SourceId[];
   /** The feedback form can be sent on this deployment */
   feedback: boolean;
+  /** VAPID public key when morning reminders work on this deployment */
+  push: string | null;
 }
