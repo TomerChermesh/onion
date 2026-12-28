@@ -6,6 +6,7 @@ import {
   TbLoader2,
   TbPlus,
   TbRefresh,
+  TbLuggage,
   TbRoute,
   TbSettings,
   TbShirt,
@@ -13,6 +14,7 @@ import {
 import { AppConfig, ForecastResponse, SourceId } from "../shared/types";
 import { DayStrip, dayTitle } from "./components/Controls";
 import { Routine } from "./components/Routine";
+import { Trip } from "./components/Trip";
 import { DayTimeline } from "./components/DayTimeline";
 import { Feedback } from "./components/Feedback";
 import { Footer } from "./components/Footer";
@@ -63,7 +65,7 @@ type Load = { status: "loading" } | { status: "error" } | { status: "ok"; data: 
 // The page tint follows the day: warm light for a one-layer day, cooler for a coat day
 const TINT = ["#FBE6CC", "#F7F1E6", "#EEF0EA", "#E4ECEF"];
 
-const TABS: Tab[] = ["outfit", "plan", "how", "settings"];
+const TABS: Tab[] = ["outfit", "plan", "trip", "how", "settings"];
 const tabFromHash = (): Tab => {
   const h = window.location.hash.slice(1) as Tab;
   return TABS.includes(h) ? h : "outfit";
@@ -346,6 +348,7 @@ export const App = () => {
   const navItems: { id: Tab; label: string; icon: React.ReactNode }[] = [
     { id: "outfit", label: c.tabs.outfit, icon: <TbShirt aria-hidden /> },
     { id: "plan", label: c.tabs.plan, icon: <TbRoute aria-hidden /> },
+    { id: "trip", label: c.tabs.trip, icon: <TbLuggage aria-hidden /> },
     { id: "how", label: c.tabs.how, icon: <TbInfoCircle aria-hidden /> },
     { id: "settings", label: c.tabs.settings, icon: <TbSettings aria-hidden /> },
   ];
@@ -545,6 +548,8 @@ export const App = () => {
             </div>
           </section>
         )}
+
+        {tab === "trip" && <Trip saved={saved} update={update} c={c} lang={lang} names={names} />}
 
         {tab === "how" && (
           <>

@@ -53,6 +53,7 @@
 - **⚙️ Settings:** °C or °F, Hebrew or English (עב / EN), a default place for new stops, an option to start from your current location every time, and the Google Calendar connection.
 - **🌬️ Wind and rain, in the rules and on screen:** gusts and rain amounts change what you wear (a windbreaker, a raincoat instead of an umbrella, shoes that can get wet) and are shown with the time they hit.
 - **🌍 Works anywhere:** thresholds adjust to the place's past week, so the same 12° reads differently in Boston and in Tel Aviv. °C or °F, km/h or mph, mm or inches.
+- **🧳 Trip:** pick a place and a few days of the coming week and get a packing list with quantities, from the same rules as the daily advice. Tick off what's packed or copy the list.
 - **⏰ Morning reminder:** pick the days and time (a later one at the weekend if you like) and get that day's advice as a notification. On iPhone it works from the app on the Home Screen.
 - **🗓️ A weekly routine:** each weekday has its usual plan (office days, gym days), set once and copied to other days. Editing just one date, or importing it from Google Calendar, makes a one-off for that date and leaves the routine alone.
 - **🚲 Indoors, outdoors and how you get there:** mark a stop as indoors and only the trip there and back counts. By car that's a dash from parking to the door (an umbrella at most), on a bike the ride's own wind is added and rain means a raincoat, not an umbrella. Set your usual way in Settings and change it per stop.
