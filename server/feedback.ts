@@ -39,5 +39,26 @@ export const handleFeedback = async (request: Request, body: unknown, env: Env):
   await env.FEEDBACK_DB.prepare("INSERT INTO feedback (rating, message, context, lang, sender) VALUES (?, ?, ?, ?, ?)")
     .bind(rating, message || null, context, lang, sender)
     .run();
+  // The copy in D1 is the record; the email is a heads-up, so a failed send doesn't fail the feedback
+  await notify(env, { rating, message, context, lang }).catch((error) => console.error("feedback email failed:", error));
   return Response.json({ ok: true });
+};
+
+/** Email each piece of feedback through Cloudflare Email Sending, when it's set up */
+const notify = async (env: Env, f: { rating: number | null; message: string; context: string; lang: string }) => {
+  if (!env.EMAIL_API_TOKEN || !env.CF_ACCOUNT_ID || !env.FEEDBACK_TO || !env.FEEDBACK_FROM) return;
+  const stars = f.rating ? `${"★".repeat(f.rating)}${"☆".repeat(5 - f.rating)}` : "no rating";
+  const text = [`Rating: ${stars}`, `Where: ${f.context} · ${f.lang}`, "", f.message || "(no comment)"].join("\n");
+  const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/email/sending/send`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${env.EMAIL_API_TOKEN}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from: env.FEEDBACK_FROM,
+      to: env.FEEDBACK_TO,
+      subject: `Onion feedback: ${stars}`,
+      text,
+    }),
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!r.ok) throw new Error(`HTTP ${r.status}: ${(await r.text()).slice(0, 300)}`);
 };

@@ -1,7 +1,7 @@
 import { TbAlertTriangle, TbDroplet, TbInfoCircle, TbTemperature, TbWind } from "react-icons/tb";
 import { Copy, deg, outfitSentence, rainFmt, weatherNote, windFmt } from "../lib/i18n";
 import { fmtHour, Unit } from "../lib/plan";
-import { Moment, Outfit } from "../lib/recommend";
+import { Outfit } from "../lib/recommend";
 import { Namer, Style } from "../lib/styles";
 import { FlatLay } from "./FlatLay";
 
@@ -17,7 +17,9 @@ export const Result = ({
   names,
   styleName,
   onChangeStyle,
+  places,
 }: {
+  places: number;
   outfit: Outfit;
   c: Copy;
   notes: string[];
@@ -28,22 +30,34 @@ export const Result = ({
   styleName: string;
   onChangeStyle: () => void;
 }) => {
-  const fact = (icon: React.ReactNode, label: string, value: string, detail: string) => (
-    <div className="flex gap-3">
-      <span className="mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink/[0.06] text-[19px] text-ink/70">{icon}</span>
+  // One line per thing that changes what you wear, with the detail kept small
+  const row = (icon: React.ReactNode, head: string, detail: string, tone = "text-ink/70") => (
+    <li className="flex items-center gap-3 py-3">
+      <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink/[0.06] text-[19px] ${tone}`}>{icon}</span>
       <div className="min-w-0">
-        <dt className="text-[14px] text-ink/55">{label}</dt>
-        <dd className="text-[16px] text-ink">
-          <span className="text-[21px] font-semibold tabular-nums">{value}</span> <span className="text-ink/65">{detail}</span>
-        </dd>
+        <div className="text-[18px] font-semibold leading-tight text-ink">{head}</div>
+        {detail && <div className="mt-0.5 text-[15px] leading-snug text-ink/60">{detail}</div>}
       </div>
-    </div>
+    </li>
   );
+  // Name the place only when the plan has more than one
+  const where = (stop: string) => (places > 1 ? ` · ${stop}` : "");
+  const iso = (s: string) => `\u2066${s}\u2069`;
 
-  const temp = (label: string, m: Moment) =>
-    fact(<TbTemperature aria-hidden />, label, deg(m.value, unit), `${c.at(time(m.t), m.stop)} · ${c.airShort} ${deg(m.air, unit)}`);
+  const lo = outfit.coldest;
+  const hi = outfit.warmest;
+  const flat = Math.abs(hi.value - lo.value) < 2;
+  const tempHead = flat ? c.feelsFlat(iso(deg((lo.value + hi.value) / 2, unit))) : c.feelsSpan(iso(`${deg(lo.value, unit)}–${deg(hi.value, unit)}`));
+  const tempDetail = flat ? c.allDay + where(lo.stop) : c.tempWhen(time(lo.t), time(hi.t)) + (lo.stop === hi.stop ? where(lo.stop) : "");
 
   const rain = outfit.rain;
+  const rainHead = !rain ? c.dryDay : rain.total >= 5 ? c.rainHeavy : rain.chance >= 60 ? c.rainLikely : c.rainMaybe;
+  const rainDetail = rain ? c.rainWhen(time(rain.from), rainFmt(rain.total, unit), Math.round(rain.chance)) + where(rain.stop) : "";
+
+  const gust = outfit.windiest;
+  const windHead = outfit.windy ? c.windStrong : gust.value >= 25 ? c.windBreezy : c.windLight;
+  const windDetail = gust.value >= 15 ? c.windWhen(windFmt(gust.value, unit), time(gust.t)) + where(gust.stop) : "";
+
   const weather = weatherNote(c, outfit, time, unit);
 
   return (
@@ -63,25 +77,14 @@ export const Result = ({
       </div>
 
       <div className="md:col-start-2">
-        <dl className="grid gap-4 border-t border-ink/10 pt-5 sm:grid-cols-2">
-          {temp(`${c.coldest} (${c.feelsShort})`, outfit.coldest)}
-          {temp(`${c.warmest} (${c.feelsShort})`, outfit.warmest)}
-          {fact(
-            <TbDroplet aria-hidden className={rain && rain.chance >= 40 ? "text-[#3E6E9E]" : ""} />,
-            c.rainLabel,
-            rain ? c.rainAmount(Math.round(rain.chance), rainFmt(rain.total, unit)) : c.noRain,
-            rain ? c.at(time(rain.from), rain.stop) : "",
-          )}
-          {fact(
-            <TbWind aria-hidden className={outfit.windy ? "text-copper" : ""} />,
-            c.gustLabel,
-            outfit.windiest.value >= 15 ? windFmt(outfit.windiest.value, unit) : c.calm,
-            outfit.windiest.value >= 15 ? c.at(time(outfit.windiest.t), outfit.windiest.stop) : "",
-          )}
-        </dl>
+        <ul className="divide-y divide-ink/10 border-t border-ink/10">
+          {row(<TbTemperature aria-hidden />, tempHead, tempDetail)}
+          {row(<TbDroplet aria-hidden />, rainHead, rainDetail, rain && rain.chance >= 40 ? "text-[#3E6E9E]" : "text-ink/70")}
+          {row(<TbWind aria-hidden />, windHead, windDetail, outfit.windy ? "text-copper" : "text-ink/70")}
+        </ul>
 
         {notes.length > 0 && (
-          <ul className="mt-5 space-y-1.5">
+          <ul className="mt-3 space-y-1.5">
             {notes.map((n) => (
               <li key={n} className="flex items-start gap-2 text-[15px] text-ink/70">
                 <TbAlertTriangle className="mt-[3px] shrink-0 text-copper" aria-hidden />
@@ -94,7 +97,7 @@ export const Result = ({
         <button
           type="button"
           onClick={onHow}
-          className="mt-5 inline-flex items-center gap-1.5 text-[15px] font-medium text-ink/70 underline decoration-ink/25 underline-offset-4 hover:text-ink hover:decoration-ink"
+          className="mt-4 inline-flex items-center gap-1.5 text-[15px] font-medium text-ink/70 underline decoration-ink/25 underline-offset-4 hover:text-ink hover:decoration-ink"
         >
           <TbInfoCircle aria-hidden /> {c.howLink}
         </button>
