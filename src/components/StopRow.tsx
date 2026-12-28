@@ -1,8 +1,9 @@
-import { TbCalendarEvent, TbDroplet, TbTrash, TbWind } from "react-icons/tb";
+import { TbBuilding, TbCalendarEvent, TbChevronDown, TbDroplet, TbTrash, TbTrees, TbWind } from "react-icons/tb";
 import { GeoPlace } from "../../shared/types";
 import { MergedHour } from "../lib/aggregate";
 import { Copy, deg, windFmt } from "../lib/i18n";
-import { fmtHour, Lang, Stop, Unit } from "../lib/plan";
+import { fmtHour, Lang, Mode, MODES, Stop, Unit } from "../lib/plan";
+import { MODE_ICONS } from "./ModePicker";
 import { PlaceSearch } from "./PlaceSearch";
 import { SkyIcon } from "./SkyIcon";
 
@@ -14,6 +15,7 @@ export const StopRow = ({
   lang,
   unit,
   canRemove,
+  usual,
   onChange,
   onRemove,
 }: {
@@ -24,6 +26,7 @@ export const StopRow = ({
   lang: Lang;
   unit: Unit;
   canRemove: boolean;
+  usual: Mode;
   onChange: (s: Stop) => void;
   onRemove: () => void;
 }) => {
@@ -77,6 +80,53 @@ export const StopRow = ({
           </button>
         </div>
       </div>
+
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <div role="radiogroup" aria-label={c.whereKind} className="inline-flex rounded-full bg-ink/[0.06] p-1">
+          {[false, true].map((inside) => {
+            const on = !!stop.indoor === inside;
+            const Icon = inside ? TbBuilding : TbTrees;
+            return (
+              <button
+                key={String(inside)}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => onChange({ ...stop, indoor: inside })}
+                className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 text-[15px] font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-copper ${
+                  on ? "bg-card text-ink shadow-[0_2px_6px_rgba(42,31,23,0.18)]" : "text-ink/55 hover:text-ink"
+                }`}
+              >
+                <Icon aria-hidden />
+                {inside ? c.indoor : c.outdoor}
+              </button>
+            );
+          })}
+        </div>
+        {stop.indoor && (() => {
+          const ModeIcon = MODE_ICONS[stop.mode ?? usual];
+          return (
+            <label className="relative inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-ink/15 bg-card ps-3 pe-8 text-[15px] text-ink focus-within:ring-2 focus-within:ring-copper/25">
+              <ModeIcon aria-hidden className="text-ink/70" />
+              <span className="sr-only">{c.getThere}</span>
+              <select
+                value={stop.mode ?? ""}
+                onChange={(e) => onChange({ ...stop, mode: (e.target.value || undefined) as Mode | undefined })}
+                className="appearance-none bg-transparent pe-1 text-[15px] font-medium outline-none"
+              >
+                <option value="">{c.usualMode(c.modeNames[usual])}</option>
+                {MODES.map((m) => (
+                  <option key={m} value={m}>
+                    {c.modeNames[m].charAt(0).toUpperCase() + c.modeNames[m].slice(1)}
+                  </option>
+                ))}
+              </select>
+              <TbChevronDown aria-hidden className="pointer-events-none absolute end-3 text-ink/50" />
+            </label>
+          );
+        })()}
+      </div>
+      {stop.indoor && <p className="mt-2 text-[14px] text-ink/55">{c.indoorNote}</p>}
 
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[15px] text-ink/70">
         {stop.fromCalendar && (

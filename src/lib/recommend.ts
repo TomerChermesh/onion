@@ -1,5 +1,5 @@
 import { MergedHour } from "./aggregate";
-import { Feel } from "./plan";
+import { Feel, Mode } from "./plan";
 
 export type Top = "tank" | "tee" | "long";
 export type Layer = "overshirt" | "sweater" | "windbreaker" | "jacket" | "raincoat" | "coat";
@@ -55,7 +55,15 @@ export interface Outfit {
 export interface StopHours {
   name: string;
   hours: MergedHour[];
+  /** How these hours are spent outside: walking (the default), on a bike, or a dash from the car */
+  mode?: Mode;
 }
+
+// A dash between car and door: only real cold calls for a coat, and rain only for an umbrella
+const CAR_SHIELD = 8;
+// Riding at ~15 km/h adds its own wind, which bites more when it's cool
+const bikeChill = (h: MergedHour) => (h.temp <= 20 ? -3 : -1);
+const isWet = (h: MergedHour) => h.pop >= RAIN_CHANCE || h.precip >= 0.3;
 
 // Thresholds are in feels-like °C (air temperature with wind and humidity folded in) for someone used
 // to mild weather. The user's dial and the place's recent weather shift them; see localAdjust.
@@ -85,45 +93,66 @@ const layersFor = (cold: number): Layer[] => {
 };
 
 export const recommend = (stops: StopHours[], feel: Feel, climate = 0): Outfit | null => {
-  const all = stops.flatMap((s) => s.hours.map((h) => ({ h, stop: s.name })));
+  type X = { h: MergedHour; stop: string; mode: Mode };
+  const all: X[] = stops.flatMap((s) => s.hours.map((h) => ({ h, stop: s.name, mode: s.mode ?? "walk" })));
   if (!all.length) return null;
+  // Hours spent properly outside; a dash from the car only counts for cold and an umbrella
+  const out = all.filter((x) => x.mode !== "car");
+  const open = out.length ? out : all;
+  const sheltered = (x: X) => x.h.feels + (x.mode === "car" ? CAR_SHIELD : x.mode === "bike" ? bikeChill(x.h) : 0);
 
-  const pick = (score: (h: MergedHour) => number, max: boolean): Moment => {
-    let best = all[0];
-    for (const x of all) if (max ? score(x.h) > score(best.h) : score(x.h) < score(best.h)) best = x;
-    return { value: score(best.h), air: best.h.temp, t: best.h.t, stop: best.stop };
+  const pick = (list: X[], score: (x: X) => number, max: boolean) => {
+    let best = list[0];
+    for (const x of list) if (max ? score(x) > score(best) : score(x) < score(best)) best = x;
+    return best;
   };
+  const moment = (x: X, value: number): Moment => ({ value, air: x.h.temp, t: x.h.t, stop: x.stop });
 
-  const coldest = pick((h) => h.feels, false);
-  const warmest = pick((h) => h.feels, true);
-  const windiest = pick((h) => Math.max(h.gust, h.wind), true);
-  const uvMax = Math.max(...all.map((x) => x.h.uv));
+  const coldX = pick(all, sheltered, false);
+  const coldest = moment(coldX, coldX.h.feels);
+  const warmX = pick(open, (x) => x.h.feels, true);
+  const warmest = moment(warmX, warmX.h.feels);
+  const windX = pick(open, (x) => Math.max(x.h.gust, x.h.wind), true);
+  const windiest = moment(windX, Math.max(windX.h.gust, windX.h.wind));
+  const uvMax = out.length ? Math.max(...out.map((x) => x.h.uv)) : 0;
   const spread = Math.max(...all.map((x) => x.h.spread));
-  const sunny = all.some((x) => (x.h.sky === "clear" || x.h.sky === "partly") && x.h.uv >= 3);
-  const snow = all.some((x) => x.h.sky === "snow");
+  const sunny = out.some((x) => (x.h.sky === "clear" || x.h.sky === "partly") && x.h.uv >= 3);
+  const snow = out.some((x) => x.h.sky === "snow");
 
-  // Rain: chance, amount and when
-  const rainy = all.filter((x) => x.h.pop >= 30 || x.h.precip >= 0.3);
-  const total = all.reduce((sum, x) => sum + x.h.precip, 0);
-  const maxHour = Math.max(...all.map((x) => x.h.precip));
-  const chance = Math.max(...all.map((x) => x.h.pop));
-  const rain: RainInfo | null = rainy.length
-    ? { chance, total, from: rainy[0].h.t, to: rainy[rainy.length - 1].h.t, stop: rainy[0].stop }
+  // Rain: chance, amount and when, from the hours really spent outside
+  const rainy = out.filter((x) => x.h.pop >= 30 || x.h.precip >= 0.3);
+  const carRain = all.filter((x) => x.mode === "car" && isWet(x.h));
+  const total = out.reduce((sum, x) => sum + x.h.precip, 0);
+  const maxHour = out.length ? Math.max(...out.map((x) => x.h.precip)) : 0;
+  const chance = Math.max(0, ...out.map((x) => x.h.pop));
+  const rainFrom = rainy.length ? rainy : carRain;
+  const rain: RainInfo | null = rainFrom.length
+    ? {
+        chance: Math.max(...rainFrom.map((x) => x.h.pop)),
+        total: rainFrom.reduce((sum, x) => sum + x.h.precip, 0),
+        from: rainFrom[0].h.t,
+        to: rainFrom[rainFrom.length - 1].h.t,
+        stop: rainFrom[0].stop,
+      }
     : null;
-  const carryRain = chance >= RAIN_CHANCE || total >= 1;
   const wet = chance >= WET_CHANCE || total >= 1;
   const heavy = total >= HEAVY_TOTAL || maxHour >= HEAVY_HOUR;
-  const windy = windiest.value >= WINDY_GUST || all.some((x) => x.h.wind >= WINDY_MEAN);
+  const windy = out.length > 0 && (windiest.value >= WINDY_GUST || out.some((x) => x.h.wind >= WINDY_MEAN));
+  // An umbrella is for walking and waiting; on a bike you need both hands, so it's a raincoat
+  const bikeWet = all.some((x) => x.mode === "bike" && isWet(x.h));
+  const handsFree = all.filter((x) => x.mode !== "bike");
+  const carryRain = handsFree.some((x) => isWet(x.h)) || handsFree.reduce((sum, x) => sum + x.h.precip, 0) >= 1;
+  const bikeCold = all.some((x) => x.mode === "bike" && sheltered(x) + DIAL[feel] + climate < 8);
 
   const offset = DIAL[feel] + climate;
-  const cold = coldest.value + offset;
+  const cold = sheltered(coldX) + offset;
   const warm = warmest.value + offset;
 
   const top: Top = warm >= 31 ? "tank" : warm >= 20 ? "tee" : "long";
   let layers = layersFor(cold);
 
   // Rain with wind, or heavy rain: a hooded raincoat replaces the light outer layer
-  if (wet && (windy || heavy) && cold >= 7) {
+  if ((bikeWet || (wet && (windy || heavy))) && cold >= 7) {
     const last = layers.at(-1);
     if (!last) layers = ["raincoat"];
     else if (last === "overshirt" || last === "jacket") layers = [...layers.slice(0, -1), "raincoat"];
@@ -146,7 +175,7 @@ export const recommend = (stops: StopHours[], feel: Feel, climate = 0): Outfit |
   if (uvMax >= 6) extras.push(...(cold >= 4 ? (["cap", "sunscreen"] as Extra[]) : (["sunscreen"] as Extra[])));
   if (cold < 8 || (windy && cold < 12)) extras.push("scarf");
   if (cold < 4 || snow) extras.push("beanie");
-  if (cold < 3 || snow) extras.push("gloves");
+  if (cold < 3 || snow || bikeCold) extras.push("gloves");
 
   return {
     top,

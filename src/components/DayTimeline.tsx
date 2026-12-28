@@ -2,6 +2,7 @@ import { TbDroplet, TbUmbrella, TbWind } from "react-icons/tb";
 import { MergedHour } from "../lib/aggregate";
 import { Copy, deg, windFmt } from "../lib/i18n";
 import { Feel, fmtHour, Unit } from "../lib/plan";
+import { Exposure } from "../lib/exposure";
 import { Layer, recommend } from "../lib/recommend";
 import { SkyIcon } from "./SkyIcon";
 import { Namer } from "../lib/styles";
@@ -9,18 +10,19 @@ import { Namer } from "../lib/styles";
 interface Segment {
   stop: string;
   hours: MergedHour[];
+  ex: Exposure;
 }
 
 // Long stops are cut into stretches of about four hours, so a whole day in one place
 // still shows when the layers go on and come off. Stops can overlap (a calendar event inside
 // a day at home), so the stretches are put back in time order.
-const segmentsOf = (stops: { name: string; hours: MergedHour[] }[]): Segment[] =>
+const segmentsOf = (stops: Exposure[]): Segment[] =>
   stops
     .flatMap((s) => {
-    if (s.hours.length <= 5) return s.hours.length ? [{ stop: s.name, hours: s.hours }] : [];
+    if (s.hours.length <= 5) return s.hours.length ? [{ stop: s.name, hours: s.hours, ex: s }] : [];
     const parts = Math.ceil(s.hours.length / 4);
     const size = Math.ceil(s.hours.length / parts);
-    return Array.from({ length: parts }, (_, i) => ({ stop: s.name, hours: s.hours.slice(i * size, (i + 1) * size) })).filter(
+    return Array.from({ length: parts }, (_, i) => ({ stop: s.name, hours: s.hours.slice(i * size, (i + 1) * size), ex: s })).filter(
       (x) => x.hours.length,
     );
   })
@@ -36,7 +38,7 @@ export const DayTimeline = ({
   c,
   names,
 }: {
-  stops: { name: string; hours: MergedHour[] }[];
+  stops: Exposure[];
   feel: Feel;
   climate: number;
   unit: Unit;
@@ -53,8 +55,10 @@ export const DayTimeline = ({
   let prevWet = false;
 
   const rows = segments.map((seg) => {
-    const o = recommend([{ name: seg.stop, hours: seg.hours }], feel, climate)!;
-    const worn = dayLayers.slice(0, Math.min(o.layers.length, dayLayers.length));
+    const o = recommend([{ name: seg.stop, hours: seg.hours, mode: seg.ex.mode }], feel, climate)!;
+    // A short drive isn't worth changing for: keep on whatever you had
+    const worn =
+      seg.ex.mode === "car" && prev !== null ? prev : dayLayers.slice(0, Math.min(o.layers.length, dayLayers.length));
     const feels = seg.hours.map((h) => h.feels);
     const sky = seg.hours.reduce((worst, h) => (SEVERITY.indexOf(h.sky) > SEVERITY.indexOf(worst.sky) ? h : worst), seg.hours[0]);
     const wet = o.extras.includes("umbrella");
@@ -99,14 +103,18 @@ export const DayTimeline = ({
             />
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <span className="text-[17px] font-semibold tabular-nums text-ink" dir="ltr">
-                {fmtHour(seg.hours[0].t)}–{fmtHour(seg.hours[seg.hours.length - 1].t + 3600)}
+                {seg.ex.at ?? `${fmtHour(seg.hours[0].t)}–${fmtHour(seg.hours[seg.hours.length - 1].t + 3600)}`}
               </span>
-              <span className="text-[16px] text-ink/70">{seg.stop}</span>
+              <span className="text-[16px] text-ink/70">
+                {seg.ex.kind === "arrive"
+                  ? c.legArrive(seg.stop, c.modeNames[seg.ex.mode])
+                  : seg.ex.kind === "leave"
+                    ? c.legLeave(seg.stop, c.modeNames[seg.ex.mode])
+                    : seg.stop}
+              </span>
               <span className="inline-flex items-center gap-1 text-[15px] tabular-nums text-ink/60">
                 <SkyIcon sky={sky.sky} t={sky.t} className="text-[17px]" />
-                <span dir="ltr">
-                  {deg(min, unit)}–{deg(max, unit)}
-                </span>
+                <span dir="ltr">{Math.round(min) === Math.round(max) ? deg(min, unit) : `${deg(min, unit)}–${deg(max, unit)}`}</span>
               </span>
             </div>
             <p className="mt-1 text-[15px] text-ink/65">{c.wearing(c.and(outfitNow))}</p>

@@ -53,6 +53,7 @@
 - **⚙️ Settings:** °C or °F, Hebrew or English (עב / EN), a default place for new stops, an option to start from your current location every time, and the Google Calendar connection.
 - **🌬️ Wind and rain, in the rules and on screen:** gusts and rain amounts change what you wear (a windbreaker, a raincoat instead of an umbrella, shoes that can get wet) and are shown with the time they hit.
 - **🌍 Works anywhere:** thresholds adjust to the place's past week, so the same 12° reads differently in Boston and in Tel Aviv. °C or °F, km/h or mph, mm or inches.
+- **🚲 Indoors, outdoors and how you get there:** mark a stop as indoors and only the trip there and back counts. By car that's a dash from parking to the door (an umbrella at most), on a bike the ride's own wind is added and rain means a raincoat, not an umbrella. Set your usual way in Settings and change it per stop.
 - **🥶 Runs cold or warm?** Turn the thermostat dial in Settings (drag, tap or arrow keys) to shift every threshold by 3°. Pick any day of the coming week from the date strip.
 - **🎨 Changes with the weather:** the page tint warms up on a one-layer day and cools down on a coat day.
 - **🧅 Starts from where you are:** on first open Onion asks for your location. Say no and it waits for you to search a place: no made-up default city, no forecast for somewhere you're not. The hooded onion peeks in from the corner while it waits, and again from under your outfit.

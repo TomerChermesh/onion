@@ -26,6 +26,7 @@ import { StopRow } from "./components/StopRow";
 import { MergedHour, mergePoint } from "./lib/aggregate";
 import { fetchConfig, fetchForecast, reversePlace, searchPlaces } from "./lib/api";
 import { disconnectCalendar, hhmm, readDayEvents } from "./lib/calendar";
+import { exposuresFor } from "./lib/exposure";
 import { COPY, deg, degDiff, SOURCE_NAMES } from "./lib/i18n";
 import {
   clearSaved,
@@ -142,9 +143,10 @@ export const App = () => {
       }),
     [ordered, merged, day],
   );
+  // What the day actually puts you out in: outdoor stops whole, indoor ones only coming and going
   const withHours = useMemo(
-    () => stopHours.filter((x) => x.hours?.length).map((x) => ({ name: x.stop.name, hours: x.hours! })),
-    [stopHours],
+    () => exposuresFor(stops, (s) => merged.get(pointKey(s)), day, saved.mode),
+    [stops, merged, day, saved.mode],
   );
 
   // What people at these places are used to, from the past week there
@@ -191,7 +193,8 @@ export const App = () => {
     update({
       stops: [
         ...stops,
-        { id: newId(), name: place.name, detail: place.detail, lat: place.lat, lon: place.lon, from, to: to <= from ? "23:30" : to },
+        // A place you add is usually a building: only getting there and back counts
+        { id: newId(), name: place.name, detail: place.detail, lat: place.lat, lon: place.lon, from, to: to <= from ? "23:30" : to, indoor: true },
       ],
     });
   };
@@ -284,6 +287,7 @@ export const App = () => {
           from: hhmm(e.start),
           to: hhmm(e.end),
           fromCalendar: true,
+          indoor: true,
         });
       }
       if (found.length) {
@@ -469,6 +473,7 @@ export const App = () => {
                   lang={lang}
                   unit={unit}
                   canRemove={stops.length > 1}
+                  usual={saved.mode}
                   onChange={changeStop}
                   onRemove={() => removeStop(stop.id)}
                 />
