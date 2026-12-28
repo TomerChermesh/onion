@@ -6,6 +6,9 @@ export type Feel = "cold" | "normal" | "warm";
 export type Lang = "he" | "en";
 export type Unit = "c" | "f";
 export type Tab = "outfit" | "plan" | "how" | "settings";
+/** How you get to a place */
+export type Mode = "walk" | "bike" | "transit" | "car";
+export const MODES: Mode[] = ["walk", "transit", "bike", "car"];
 
 export interface Place {
   name: string;
@@ -24,6 +27,10 @@ export interface Stop {
   from: string;
   to: string;
   fromCalendar?: boolean;
+  /** Indoors the weather doesn't count; only getting there and back does. Missing means outdoors. */
+  indoor?: boolean;
+  /** How you get there, when it differs from the usual */
+  mode?: Mode;
 }
 
 export interface Saved {
@@ -43,6 +50,8 @@ export interface Saved {
   style: import("./styles").Style;
   /** Forecast sources the user switched off */
   sourcesOff: import("../../shared/types").SourceId[];
+  /** How you usually get around */
+  mode: Mode;
 }
 
 const KEY = "onion:v1";
@@ -58,7 +67,7 @@ export const freshSaved = (): Saved => {
   // Fahrenheit for the few places that still use it
   const unit: Unit = /^en-(US|LR|MM)|-(BS|BZ|KY|PW)$/i.test(navigator.language ?? "") ? "f" : "c";
   // No made-up starting place: Onion waits for a location or a search
-  return { stops: [], feel: "normal", lang, unit, home: null, autoLocate: false, calendarLinked: false, localClimate: true, style: "casual", sourcesOff: [] };
+  return { stops: [], feel: "normal", lang, unit, home: null, autoLocate: false, calendarLinked: false, localClimate: true, style: "casual", sourcesOff: [], mode: "walk" };
 };
 
 export const loadSaved = (): Saved => {
