@@ -49,7 +49,7 @@
 - **🕐 Through the day:** a timeline that says when to take a layer off, when to put it back on and when to have the umbrella out. Long stays are split into stretches of about four hours.
 - **📍 A plan with places and times:** up to six stops a day, today or tomorrow. Each one is forecast at its own location, so a morning in Tel Aviv and an evening in Jerusalem are dressed for separately.
 - **📅 Google Calendar:** connect once in Settings, then sync from the Plan tab. Timed events with a location become stops for the day you picked; events are read in the browser and never stored. Google asks to confirm once per visit, because Onion keeps no long-lived token.
-- **🌦️ Several forecasts, one answer:** Open-Meteo and MET Norway are always on, the US National Weather Service joins by itself for US places, and WeatherAPI.com, Pirate Weather, Google Weather and AccuWeather switch on when their keys are set. Each person can switch sources off in Settings. Onion takes the middle value per hour, and tells you when sources disagree by 3° or more or when one didn't answer.
+- **🌦️ Several forecasts, one answer:** Open-Meteo and MET Norway are always on, the US National Weather Service joins by itself for US places, and WeatherAPI.com and Pirate Weather switch on when their keys are set. Each person can switch sources off in Settings. Onion takes the middle value per hour, and tells you when sources disagree by 3° or more or when one didn't answer.
 - **⚙️ Settings:** °C or °F, Hebrew or English (עב / EN), a default place for new stops, an option to start from your current location every time, and the Google Calendar connection.
 - **🌬️ Wind and rain, in the rules and on screen:** gusts and rain amounts change what you wear (a windbreaker, a raincoat instead of an umbrella, shoes that can get wet) and are shown with the time they hit.
 - **🌍 Works anywhere:** thresholds adjust to the place's past week, so the same 12° reads differently in Boston and in Tel Aviv. °C or °F, km/h or mph, mm or inches.
@@ -90,7 +90,7 @@ The rules live in [`src/lib/recommend.ts`](src/lib/recommend.ts).
 React app (Vite)                         /api/* (one router, two runtimes)
 ├─ Day plan in localStorage   ──fetch──▶ server/router.ts
 ├─ Merge sources per hour                ├─ POST /api/forecast → Open-Meteo, MET Norway,
-├─ Outfit rules + onion SVG              │                       Google Weather*, AccuWeather*
+├─ Outfit rules + onion SVG              │                       NWS (US), WeatherAPI*, Pirate Weather*
 └─ Google Calendar (browser)             ├─ GET  /api/geocode  → OpenStreetMap Nominatim
                                          ├─ GET  /api/reverse  → OpenStreetMap Nominatim
                                          └─ GET  /api/config   → which sources are on
@@ -100,8 +100,8 @@ React app (Vite)                         /api/* (one router, two runtimes)
 - **The API lives in `server/`** and runs unchanged in **Cloudflare Pages Functions** in production (`functions/api/[[path]].ts`) and as **Vite middleware** during `npm run dev`.
 - **Every source is normalized** to the same hourly shape (`shared/types.ts`): temperature, feels-like, rain chance and amount, wind, UV and a sky type. MET Norway has no feels-like value, so Onion computes it with the same apparent-temperature formula Open-Meteo uses.
 - **Sources fail on their own.** If one times out or errors, the others still answer and the app says which one was left out.
-- **Caching:** responses are cached at the edge for 30 minutes (90 for AccuWeather, whose free tier has a small daily quota), keyed by a ~1 km grid. AccuWeather location keys are cached for 30 days.
-- **Spending guard:** requests from other sites' pages are refused by `Origin`. For Google Weather, also set a daily quota cap in Google Cloud so a burst of traffic can't run up the bill.
+- **Caching:** responses are cached at the edge for 30 minutes (an hour for Pirate Weather, whose free plan is 10,000 calls a month), keyed by a ~1 km grid. NWS grid lookups are cached for 30 days.
+- **Spending guard:** requests from other sites' pages are refused by `Origin`, and every source runs on a free plan.
 - **API keys never reach the browser.** A strict Content-Security-Policy is set in `public/_headers`.
 
 ## Tech stack
@@ -111,7 +111,7 @@ React app (Vite)                         /api/* (one router, two runtimes)
 | Frontend | React 18, TypeScript, Vite, Tailwind CSS, hand-drawn SVG items, react-icons (Tabler) |
 | Type | Rubik, self-hosted, Hebrew and Latin |
 | Backend | Cloudflare Pages Functions, Cloudflare Cache API |
-| Weather | Open-Meteo, MET Norway Locationforecast 2.0, US National Weather Service (api.weather.gov), WeatherAPI.com, Pirate Weather, Google Maps Platform Weather API, AccuWeather Core Weather |
+| Weather | Open-Meteo, MET Norway Locationforecast 2.0, US National Weather Service (api.weather.gov), WeatherAPI.com, Pirate Weather |
 | Places | OpenStreetMap Nominatim |
 | Calendar | Google Identity Services token client, Google Calendar API (read-only) |
 
@@ -130,10 +130,8 @@ npm run dev
 | Variable | Needed for | Notes |
 | :- | :- | :- |
 | `GOOGLE_CLIENT_ID` | Google Calendar import | An OAuth 2.0 web client ID. Add your site under *Authorized JavaScript origins* and enable the Google Calendar API |
-| `GOOGLE_WEATHER_API_KEY` | Google Weather as a source | A Google Maps Platform key with the Weather API enabled (billing account required) |
 | `WEATHERAPI_KEY` | WeatherAPI.com as a source | A free key from weatherapi.com. The free plan covers three days, hour by hour |
 | `PIRATEWEATHER_KEY` | Pirate Weather as a source | A free key from pirateweather.net (10,000 calls a month), cached for an hour |
-| `ACCUWEATHER_API_KEY` | AccuWeather as a source | A Core Weather key from developer.accuweather.com. The free tier covers the next 12 hours |
 | `FEEDBACK_DB` | The feedback form | A D1 binding (not a variable). Create the table with `migrations/0001_feedback.sql`. Without it the form is hidden |
 | `FEEDBACK_SALT` | Feedback rate limiting | A random secret mixed into the sender hash |
 | `EMAIL_API_TOKEN`, `CF_ACCOUNT_ID`, `FEEDBACK_TO`, `FEEDBACK_FROM` | An email for each feedback | Cloudflare Email Sending: a token that can send email, the account ID, a verified destination address and a sender on a domain set up for sending. The feedback is saved in D1 either way |
@@ -168,9 +166,9 @@ docs/                   Banner, brand mark and screenshots
 
 ## Credits and disclaimers
 
-Weather data by [Open-Meteo.com](https://open-meteo.com/) and [MET Norway](https://www.met.no/en), both under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), the [US National Weather Service](https://www.weather.gov/) for US places, plus [WeatherAPI.com](https://www.weatherapi.com/), [Pirate Weather](https://pirateweather.net/), [Google Weather](https://developers.google.com/maps/documentation/weather) and [AccuWeather](https://www.accuweather.com/) when connected · Places © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · Icons by [Tabler](https://tabler.io/icons) (MIT).
+Weather data by [Open-Meteo.com](https://open-meteo.com/) and [MET Norway](https://www.met.no/en), both under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), the [US National Weather Service](https://www.weather.gov/) for US places, plus [WeatherAPI.com](https://www.weatherapi.com/) and [Pirate Weather](https://pirateweather.net/) when connected · Places © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · Icons by [Tabler](https://tabler.io/icons) (MIT).
 
-Forecasts come from third parties and can be wrong. Onion's suggestions are a rough guide, not advice. Onion is not affiliated with or endorsed by Google, AccuWeather, MET Norway or Open-Meteo. Google and Google Calendar are trademarks of Google LLC. AccuWeather is a trademark of AccuWeather, Inc. If you turn on Google Weather or AccuWeather, check their terms for attribution requirements on your site.
+Forecasts come from third parties and can be wrong. Onion's suggestions are a rough guide, not advice. Onion is not affiliated with or endorsed by any of its forecast providers or by Google. Google and Google Calendar are trademarks of Google LLC.
 
 ---
 

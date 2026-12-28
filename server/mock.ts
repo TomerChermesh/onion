@@ -9,8 +9,6 @@ const OFFSET: Record<SourceId, number> = {
   weatherapi: 0.3,
   pirate: -0.4,
   nws: 0.2,
-  google: 0.6,
-  accuweather: 1.1,
 };
 
 export const mockHours = (id: SourceId, lat: number, lon: number): HourPoint[] => {
