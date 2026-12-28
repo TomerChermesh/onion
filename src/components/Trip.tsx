@@ -225,15 +225,11 @@ export const Trip = ({ saved, update, c, lang, names }: { saved: Saved; update: 
                                 on ? "bg-ink/[0.04] opacity-50" : "bg-card shadow-[0_1px_0_rgba(42,31,23,0.06)] hover:bg-white"
                               }`}
                             >
-                              {p.group !== "basics" ? (
-                                <svg viewBox="0 0 100 100" aria-hidden="true" className="block w-full max-w-[84px]">
-                                  <g filter="url(#lift)">{itemArt(p.kind, saved.style, `trip-${p.kind}`)}</g>
-                                </svg>
-                              ) : (
-                                <span className="grid h-[72px] place-items-center text-[2rem] font-bold tabular-nums text-ink/70">{p.count}</span>
-                              )}
+                              <svg viewBox="0 0 100 100" aria-hidden="true" className="block w-full max-w-[84px]">
+                                <g filter="url(#lift)">{itemArt(p.kind, saved.style, `trip-${p.kind}`)}</g>
+                              </svg>
                               <span className="text-center text-[14px] leading-tight text-ink/80">{label(p)}</span>
-                              {p.count > 1 && p.group !== "basics" && (
+                              {p.count > 1 && (
                                 <span dir="ltr" className="absolute end-2 top-2 rounded-full bg-ink px-2 py-0.5 text-[12px] font-bold tabular-nums text-paper">×{p.count}</span>
                               )}
                               {on && (

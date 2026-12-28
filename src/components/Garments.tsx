@@ -1065,6 +1065,57 @@ const Extra = ({ kind, uid }: { kind: string; uid: string }) => {
         </>
       );
     }
+    case "socks": {
+      // A pair of crew socks, one tucked behind the other
+      const d = "M30 6 H54 V56 C54 62 58 65 64 67 L80 71 C91 74 93 90 82 94 L46 94 C33 94 27 84 27 72 V6 Z";
+      return (
+        <>
+          {[1, 0].map((i) => {
+            const id = `${uid}-${i}`;
+            const color = i ? "#D9CDB8" : "#EFE6D6";
+            return (
+              <g key={i} transform={i ? "translate(22 6) scale(0.78)" : "translate(4 10) scale(0.82)"}>
+                <Fabric d={d} fill={color} uid={id} texture="knit" textureOpacity={0.22} />
+                <Inside uid={id}>
+                  {/* Ribbed cuff with two stripes */}
+                  {Array.from({ length: 9 }, (_, k) => (
+                    <rect key={k} x={29 + k * 3} y="6" width="0.9" height="15" fill={darken(color, 0.3)} opacity={0.45} />
+                  ))}
+                  <path d="M26 24 H56" stroke="#9B3354" strokeWidth="2.6" />
+                  <path d="M26 29.5 H56" stroke="#4F86C0" strokeWidth="2" />
+                  {/* Darker heel and toe */}
+                  <path d="M24 74 C26 88 34 96 48 96 L48 80 C40 80 34 76 32 70 Z" fill={darken(color, 0.14)} />
+                  <path d="M78 68 C94 72 96 96 80 96 L74 96 C78 88 78 76 74 68 Z" fill={darken(color, 0.14)} />
+                  <path d="M34 12 Q31 40 33 64" fill="none" stroke={lighten(color, 0.5)} strokeWidth="3" opacity={0.5} filter="url(#g-soft)" />
+                </Inside>
+                <Outline d={d} fill={color} />
+              </g>
+            );
+          })}
+        </>
+      );
+    }
+    case "underwear": {
+      // Boxer briefs with an elastic waistband
+      const d = "M13 24 Q50 20 87 24 L89 74 Q75 78 61 74 L57 57 Q50 53 43 57 L39 74 Q25 78 11 74 Z";
+      const color = "#3E6E9E";
+      return (
+        <>
+          <Fabric d={d} fill={color} uid={uid} texture="smooth" />
+          <Inside uid={uid}>
+            <path d="M10 20 Q50 16 90 20 L90 33 Q50 29 10 33 Z" fill={darken(color, 0.35)} />
+            <path d="M12 26.5 Q50 22.5 88 26.5" fill="none" stroke={lighten(color, 0.35)} strokeWidth="1.2" opacity={0.7} />
+            <Stitch d="M12 34.5 Q50 30.5 88 34.5" color={lighten(color, 0.45)} width={0.5} />
+            {/* Front seam and leg hems */}
+            <path d="M50 34 Q47 46 50 55" fill="none" stroke={darken(color, 0.3)} strokeWidth="0.9" />
+            <Stitch d="M12 70 Q25 74 39 70" color={lighten(color, 0.4)} width={0.5} />
+            <Stitch d="M61 70 Q75 74 88 70" color={lighten(color, 0.4)} width={0.5} />
+            <path d="M20 38 Q18 54 20 68" fill="none" stroke={lighten(color, 0.5)} strokeWidth="3" opacity={0.4} filter="url(#g-soft)" />
+          </Inside>
+          <Outline d={d} fill={color} />
+        </>
+      );
+    }
     case "gloves":
       // A pair of knitted mittens, the second mirrored
       return (
