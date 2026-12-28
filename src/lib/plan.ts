@@ -1,4 +1,7 @@
-export type Day = "today" | "tomorrow";
+/** Days from today: 0 is today, up to 6 */
+export type Day = number;
+
+export const WEEK = 7;
 export type Feel = "cold" | "normal" | "warm";
 export type Lang = "he" | "en";
 export type Unit = "c" | "f";
@@ -93,7 +96,7 @@ export const save = (s: Saved) => {
 export const dayStart = (day: Day): Date => {
   const d = new Date();
   d.setHours(0, 0, 0, 0);
-  if (day === "tomorrow") d.setDate(d.getDate() + 1);
+  d.setDate(d.getDate() + day);
   return d;
 };
 

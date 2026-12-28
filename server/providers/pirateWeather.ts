@@ -26,7 +26,7 @@ interface PwHour {
 
 export const fetchPirateWeather = async (lat: number, lon: number, apiKey: string): Promise<HourPoint[]> => {
   // units=ca: °C, km/h, mm/h
-  const url = `https://api.pirateweather.net/forecast/${encodeURIComponent(apiKey)}/${lat},${lon}?units=ca&exclude=currently,minutely,daily,alerts`;
+  const url = `https://api.pirateweather.net/forecast/${encodeURIComponent(apiKey)}/${lat},${lon}?units=ca&exclude=currently,minutely,daily,alerts&extend=hourly`;
   const data = await getJson<{ hourly: { data: PwHour[] } }>(url);
   return data.hourly.data.map((h) => ({
     t: h.time,

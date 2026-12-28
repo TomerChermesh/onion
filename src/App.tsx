@@ -11,7 +11,7 @@ import {
   TbShirt,
 } from "react-icons/tb";
 import { AppConfig, ForecastResponse, SourceId } from "../shared/types";
-import { DayFlip, FeelDial } from "./components/Controls";
+import { DayStrip, dayTitle } from "./components/Controls";
 import { DayTimeline } from "./components/DayTimeline";
 import { Feedback } from "./components/Feedback";
 import { Footer } from "./components/Footer";
@@ -64,7 +64,7 @@ const tabFromHash = (): Tab => {
 export const App = () => {
   const [saved, setSaved] = useState<Saved>(loadSaved);
   const [tab, setTab] = useState<Tab>(tabFromHash);
-  const [day, setDay] = useState<Day>("today");
+  const [day, setDay] = useState<Day>(0);
   const [config, setConfig] = useState<AppConfig | null>(null);
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [busy, setBusy] = useState<"locate" | "calendar" | null>(null);
@@ -361,9 +361,8 @@ export const App = () => {
 
         {tab === "outfit" && !needsPlace && (
           <>
-            <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-4">
-              <DayFlip value={day} onChange={setDay} c={c} />
-              <FeelDial value={feel} onChange={(f) => update({ feel: f })} c={c} unit={unit} />
+            <div className="mt-6">
+              <DayStrip value={day} onChange={setDay} c={c} lang={lang} />
             </div>
 
             <section className="py-8 sm:py-12" aria-live="polite">
@@ -382,6 +381,7 @@ export const App = () => {
               )}
               {load.status === "ok" && !outfit && <p className="py-16 text-[18px] text-ink/70">{c.noHours}</p>}
               {outfit && <Result
+                  dayTitle={dayTitle(day, lang, c)}
                   places={new Set(stops.map((s) => s.name)).size}
                   outfit={outfit}
                   c={c}
@@ -424,7 +424,9 @@ export const App = () => {
                   {sourceCount > 0 && outfit && <> {c.sourcesLine(sourceCount, degDiff(outfit.spread, unit))}.</>}
                 </p>
               </div>
-              <DayFlip value={day} onChange={setDay} c={c} />
+            </div>
+            <div className="mt-5">
+              <DayStrip value={day} onChange={setDay} c={c} lang={lang} />
             </div>
 
             <div className="mt-5 flex flex-wrap gap-2">

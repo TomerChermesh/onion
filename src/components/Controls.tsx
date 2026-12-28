@@ -1,64 +1,74 @@
 import { useRef } from "react";
-import { TbFlame, TbMoon, TbSnowflake, TbSun } from "react-icons/tb";
+import { TbFlame, TbSnowflake } from "react-icons/tb";
 import { Copy } from "../lib/i18n";
-import { Day, Feel, Unit } from "../lib/plan";
+import { Day, dayStart, Feel, Lang, Unit, WEEK } from "../lib/plan";
 
-/** Today / Tomorrow as a sky switch: the knob slides and the sky goes from day to night. */
-export const DayFlip = ({ value, onChange, c }: { value: Day; onChange: (d: Day) => void; c: Copy }) => {
-  const night = value === "tomorrow";
-  const option = (d: Day, label: string, icon: React.ReactNode) => (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={value === d}
-      onClick={() => onChange(d)}
-      className={`relative z-10 flex h-full flex-1 items-center justify-center gap-2 text-[16px] font-medium transition-colors duration-500 focus-visible:outline-none ${
-        value === d ? (night ? "text-[#1E2742]" : "text-ink") : night ? "text-[#C9D2EA]" : "text-ink/55"
-      }`}
-    >
-      {icon}
-      {label}
-    </button>
-  );
+const locale = (lang: Lang) => (lang === "he" ? "he-IL" : "en-US");
+
+/** "Today · Monday, December 28": says which day the advice is for */
+export const dayTitle = (day: Day, lang: Lang, c: Copy) => {
+  const long = new Intl.DateTimeFormat(locale(lang), { weekday: "long", day: "numeric", month: "long" }).format(dayStart(day));
+  if (day === 0) return `${c.today} · ${long}`;
+  if (day === 1) return `${c.tomorrow} · ${long}`;
+  return long;
+};
+
+/**
+ * The week ahead as seven date chips (month, day, weekday), always in one row.
+ * Arrow keys move between days, like any radio group.
+ */
+export const DayStrip = ({ value, onChange, c, lang }: { value: Day; onChange: (d: Day) => void; c: Copy; lang: Lang }) => {
+  const month = new Intl.DateTimeFormat(locale(lang), { month: "short" });
+  const weekday = new Intl.DateTimeFormat(locale(lang), { weekday: lang === "he" ? "narrow" : "short" });
+  const days = Array.from({ length: WEEK }, (_, i) => i);
+  const move = (delta: number) => {
+    const next = Math.min(WEEK - 1, Math.max(0, value + delta));
+    onChange(next);
+    requestAnimationFrame(() => document.getElementById(`day-${next}`)?.focus());
+  };
   return (
     <div
       role="radiogroup"
       aria-label={c.dayLabel}
       onKeyDown={(e) => {
-        if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) {
-          e.preventDefault();
-          onChange(night ? "today" : "tomorrow");
-        }
+        // Arrows follow reading direction: in Hebrew, left is the next day
+        const rtl = lang === "he";
+        if (e.key === "ArrowRight") move(rtl ? -1 : 1);
+        else if (e.key === "ArrowLeft") move(rtl ? 1 : -1);
+        else if (e.key === "ArrowDown") move(1);
+        else if (e.key === "ArrowUp") move(-1);
+        else return;
+        e.preventDefault();
       }}
-      className={`relative flex h-14 w-[260px] rounded-full p-1.5 transition-colors duration-500 focus-within:ring-2 focus-within:ring-copper focus-within:ring-offset-2 ${
-        night ? "bg-[#26304F]" : "bg-[#F6D9A8]"
-      }`}
+      className="grid w-full max-w-[34rem] grid-cols-7 gap-1.5 sm:gap-2"
     >
-      {/* Stars come out at night */}
-      <span
-        aria-hidden
-        className={`pointer-events-none absolute inset-0 transition-opacity duration-500 ${night ? "opacity-100" : "opacity-0"}`}
-      >
-        <span className="absolute start-[12%] top-[14%] h-1 w-1 rounded-full bg-white/70" />
-        <span className="absolute start-[26%] bottom-[12%] h-0.5 w-0.5 rounded-full bg-white/60" />
-        <span className="absolute start-[42%] top-[12%] h-0.5 w-0.5 rounded-full bg-white/80" />
-      </span>
-      <span
-        aria-hidden
-        className={`absolute top-1.5 h-11 w-[calc(50%-6px)] rounded-full shadow-[0_2px_8px_rgba(0,0,0,0.18)] transition-all duration-500 [transition-timing-function:cubic-bezier(0.3,1.4,0.5,1)] ${
-          night ? "start-[50%] bg-[#E7ECF8]" : "start-1.5 bg-[#FFF6E4]"
-        }`}
-      />
-      {option(
-        "today",
-        c.today,
-        <TbSun className={`text-[20px] transition-transform duration-500 ${night ? "" : "rotate-90 text-copper"}`} aria-hidden />,
-      )}
-      {option(
-        "tomorrow",
-        c.tomorrow,
-        <TbMoon className={`text-[19px] transition-transform duration-500 ${night ? "-rotate-12 text-[#3D4C80]" : ""}`} aria-hidden />,
-      )}
+      {days.map((d) => {
+        const date = dayStart(d);
+        const on = d === value;
+        return (
+          <button
+            key={d}
+            id={`day-${d}`}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            aria-label={dayTitle(d, lang, c)}
+            tabIndex={on ? 0 : -1}
+            onClick={() => onChange(d)}
+            className={`flex min-w-0 flex-col items-center rounded-2xl py-2 leading-none transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper ${
+              on ? "bg-ink text-paper shadow-md" : "bg-card text-ink shadow-[0_1px_0_rgba(42,31,23,0.06)] hover:bg-white"
+            }`}
+          >
+            <span className={`text-[10px] font-semibold uppercase tracking-wide sm:text-[11px] ${on ? "text-paper/70" : "text-ink/50"}`}>
+              {month.format(date)}
+            </span>
+            <span className="my-1 text-[20px] font-bold tabular-nums sm:text-[22px]">{date.getDate()}</span>
+            <span className={`truncate text-[11px] font-medium sm:text-[12px] ${on ? "text-paper/85" : d === 0 ? "text-copper" : "text-ink/60"}`}>
+              {d === 0 ? c.todayShort : weekday.format(date)}
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 };

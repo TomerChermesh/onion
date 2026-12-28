@@ -18,8 +18,10 @@ export const Result = ({
   styleName,
   onChangeStyle,
   places,
+  dayTitle,
 }: {
   places: number;
+  dayTitle: string;
   outfit: Outfit;
   c: Copy;
   notes: string[];
@@ -63,6 +65,7 @@ export const Result = ({
   return (
     <div className="grid gap-6 md:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] md:grid-rows-[auto_1fr] md:gap-x-10 md:gap-y-6">
       <div className="md:col-start-2 md:self-end">
+        <p className="mb-2 text-[15px] font-semibold text-copper">{dayTitle}</p>
         <h1 className="text-balance text-[2.6rem] font-bold leading-[1.02] tracking-tight text-ink sm:text-[3.6rem] lg:text-[4.2rem]">
           {c.count(outfit.count)}
         </h1>
