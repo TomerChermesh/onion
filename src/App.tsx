@@ -373,7 +373,7 @@ export const App = () => {
           aria-label="Onion"
         >
           <Logo />
-          <span className="hidden text-[15px] text-ink/60 lg:inline">{c.tagline}</span>
+          <span className="hidden text-[15px] text-ink/60 xl:inline">{c.tagline}</span>
         </button>
         <nav aria-label="Onion" className="hidden rounded-full bg-ink/[0.06] p-1 md:flex">
           {navItems.map((n) => (
@@ -382,7 +382,7 @@ export const App = () => {
               type="button"
               onClick={() => go(n.id)}
               aria-current={tab === n.id ? "page" : undefined}
-              className={`inline-flex min-h-[40px] items-center gap-2 rounded-full px-4 text-[15px] font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-copper ${
+              className={`inline-flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-full px-3 text-[15px] font-medium transition lg:px-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-copper ${
                 tab === n.id ? "bg-card text-ink shadow-sm" : "text-ink/60 hover:text-ink"
               }`}
             >
