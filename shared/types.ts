@@ -1,6 +1,12 @@
 /** Shared between the API (server/) and the app (src/). */
 
-export type SourceId = "open-meteo" | "met-norway" | "google" | "accuweather";
+export type SourceId = "open-meteo" | "met-norway" | "weatherapi" | "pirate" | "nws" | "google" | "accuweather";
+
+/** Every source Onion knows, in the order it lists them */
+export const ALL_SOURCES: SourceId[] = ["open-meteo", "met-norway", "weatherapi", "pirate", "nws", "google", "accuweather"];
+
+/** Sources that only cover some places and switch on by themselves there */
+export const REGIONAL_SOURCES: SourceId[] = ["nws"];
 
 export type Sky = "clear" | "partly" | "cloudy" | "fog" | "drizzle" | "rain" | "storm" | "snow";
 

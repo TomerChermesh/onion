@@ -25,6 +25,10 @@ export const Footer = ({ c }: { c: Copy }) => (
             MET Norway
           </a>{" "}
           ·{" "}
+          <a href="https://www.weatherapi.com/" title="Free Weather API" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">
+            Powered by WeatherAPI.com
+          </a>{" "}
+          ·{" "}
           <a
             href="https://www.openstreetmap.org/copyright"
             target="_blank"
@@ -52,6 +56,9 @@ export const Footer = ({ c }: { c: Copy }) => (
                 {c.author}
               </a>
             </span>
+            <a href="/privacy.html" className="underline-offset-4 hover:text-paper hover:underline">
+              {c.privacy}
+            </a>
             <a
               href="https://github.com/TomerChermesh/onion"
               target="_blank"

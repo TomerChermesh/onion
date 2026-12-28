@@ -1,4 +1,4 @@
-import { AppConfig, ForecastResponse, GeoPlace } from "../../shared/types";
+import { AppConfig, ForecastResponse, GeoPlace, SourceId } from "../../shared/types";
 
 const get = async <T>(url: string): Promise<T> => {
   const r = await fetch(url);
@@ -8,11 +8,11 @@ const get = async <T>(url: string): Promise<T> => {
 
 export const fetchConfig = () => get<AppConfig>("/api/config");
 
-export const fetchForecast = async (points: { lat: number; lon: number }[]): Promise<ForecastResponse> => {
+export const fetchForecast = async (points: { lat: number; lon: number }[], off: SourceId[]): Promise<ForecastResponse> => {
   const r = await fetch("/api/forecast", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ points }),
+    body: JSON.stringify({ points, off }),
   });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return (await r.json()) as ForecastResponse;

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy · Onion</title>
+<meta name="description" content="What Onion stores, what it sends and to whom, and how Google Calendar access works.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  :root { --paper: #f5f0e6; --card: #e9e0cd; --ink: #2a1f17; --copper: #b8743a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Rubik, sans-serif; }
+  main { max-width: 44rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+  a { color: inherit; text-decoration-color: rgba(42,31,23,.35); text-underline-offset: 4px; }
+  a:hover { text-decoration-color: var(--ink); }
+  .home { display: inline-flex; align-items: center; gap: .6rem; font-weight: 700; font-size: 1.4rem; text-decoration: none; }
+  .home img { width: 36px; height: 36px; }
+  h1 { font-size: 2.4rem; line-height: 1.1; margin: 2rem 0 .3rem; letter-spacing: -.02em; }
+  h2 { font-size: 1.25rem; margin: 2.2rem 0 .4rem; }
+  .muted { color: rgba(42,31,23,.6); }
+  section.he { margin-top: 3.5rem; padding-top: 2rem; border-top: 1px solid rgba(42,31,23,.15); }
+  ul { padding-inline-start: 1.25rem; }
+  li { margin: .35rem 0; }
+</style>
+</head>
+<body>
+<main>
+  <a class="home" href="/"><img src="/favicon.svg" alt="">onion</a>
+
+  <h1>Privacy</h1>
+  <p class="muted">Updated 28 December 2026 · <a href="#he">עברית</a></p>
+
+  <p>Onion suggests what to wear from the forecast and your plan for the day. It has no accounts and no ads, and it doesn't track you.</p>
+
+  <h2>What stays in your browser</h2>
+  <p>Your plan, places, settings and clothing style are saved in this browser's local storage only. Settings → Clear plan and settings removes them.</p>
+
+  <h2>What is sent, and to whom</h2>
+  <ul>
+    <li><strong>Forecasts:</strong> the coordinates of the places on your plan go to Onion's server, rounded to about 1&nbsp;km, and from there to the weather providers listed on the “How it works” page. Nothing else about you is sent with them.</li>
+    <li><strong>Place search:</strong> what you type in a place search, and the location text of imported calendar events, goes to Onion's server and on to OpenStreetMap's Nominatim to find the place.</li>
+    <li><strong>Your location:</strong> only if you allow it in the browser. It is used like any other place on your plan.</li>
+    <li><strong>Feedback:</strong> the rating and comment you send, the app's language, and a one-way hash of your network address (used only to limit how much feedback one device can send in a day). No name or email.</li>
+  </ul>
+  <p>Onion's server runs on Cloudflare. Forecast answers are cached there for up to 90 minutes by rounded location, not by person.</p>
+
+  <h2>Google Calendar</h2>
+  <p>If you choose to import from Google Calendar, Google asks you to allow read-only access to your calendar events (<code>calendar.events.readonly</code>). Onion then reads, in your browser, the events on the day you picked and keeps only timed events that have a location: their title, start and end time, and location. The titles and times stay in your browser. Only the location text is sent to find the place, as described above.</p>
+  <ul>
+    <li>Onion never writes to, changes or deletes anything in your calendar.</li>
+    <li>The access token lives in the page's memory and is gone when you close the tab. Onion's server never receives it.</li>
+    <li>Calendar data is not stored on any server, not sold, not shared, not used for ads and not used to train AI models.</li>
+    <li>You can disconnect in Settings, or remove Onion's access at any time from your Google Account at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</li>
+  </ul>
+  <p>Onion's use of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+
+  <h2>Cookies</h2>
+  <p>Onion sets no cookies of its own. Google's sign-in window, if you open it, follows Google's own policies.</p>
+
+  <h2>Contact</h2>
+  <p>Questions or requests: use the feedback form in the app, or open an issue on <a href="https://github.com/TomerChermesh/onion/issues">GitHub</a>. Onion is made by <a href="https://tomerchermesh.com">Tomer Chermesh</a>.</p>
+
+  <section class="he" id="he" lang="he" dir="rtl">
+    <h1>פרטיות</h1>
+    <p class="muted">עודכן ב-28 בדצמבר 2026</p>
+    <p>Onion ממליץ מה ללבוש לפי התחזית והלו״ז שלך. אין בו חשבונות, אין פרסומות והוא לא עוקב אחריך.</p>
+
+    <h2>מה נשאר בדפדפן</h2>
+    <p>הלו״ז, המקומות, ההגדרות וסגנון הלבוש נשמרים רק בזיכרון המקומי של הדפדפן הזה. בהגדרות ← ״מחיקת הלו״ז וההגדרות״ אפשר למחוק אותם.</p>
+
+    <h2>מה נשלח ולמי</h2>
+    <ul>
+      <li><strong>תחזיות:</strong> הקואורדינטות של המקומות בלו״ז נשלחות לשרת של Onion, מעוגלות לכקילומטר, ומשם לספקי התחזית שמופיעים בעמוד ״איך זה עובד״. שום דבר אחר עליך לא נשלח איתן.</li>
+      <li><strong>חיפוש מקום:</strong> מה שמקלידים בחיפוש, וטקסט המיקום של אירועים מהיומן, נשלחים לשרת של Onion ומשם ל-Nominatim של OpenStreetMap כדי למצוא את המקום.</li>
+      <li><strong>המיקום שלך:</strong> רק אם אישרת בדפדפן. הוא משמש כמו כל מקום אחר בלו״ז.</li>
+      <li><strong>פידבק:</strong> הדירוג וההערה ששלחת, שפת האפליקציה, וגיבוב חד־כיווני של כתובת הרשת (רק כדי להגביל כמה פידבק נשלח ממכשיר אחד ביום). בלי שם ובלי אימייל.</li>
+    </ul>
+    <p>השרת של Onion רץ ב-Cloudflare. תשובות התחזית נשמרות שם עד 90 דקות לפי מיקום מעוגל, לא לפי אדם.</p>
+
+    <h2>Google Calendar</h2>
+    <p>אם בחרת לייבא מ-Google Calendar, ‏Google מבקש ממך לאשר גישת קריאה בלבד לאירועים ביומן. Onion קורא בדפדפן את האירועים ביום שבחרת, ושומר רק אירועים עם שעה ומיקום: שם, שעות ומיקום. השם והשעות נשארים בדפדפן, ורק טקסט המיקום נשלח כדי למצוא את המקום, כמו שמתואר למעלה.</p>
+    <ul>
+      <li>Onion אף פעם לא כותב, משנה או מוחק שום דבר ביומן.</li>
+      <li>אסימון הגישה נשמר רק בזיכרון של הדף ונעלם כשסוגרים את הלשונית. השרת של Onion לא מקבל אותו.</li>
+      <li>נתוני היומן לא נשמרים בשום שרת, לא נמכרים, לא משותפים, לא משמשים לפרסום ולא לאימון מודלים.</li>
+      <li>אפשר להתנתק בהגדרות, או להסיר את הגישה של Onion בכל רגע מחשבון Google שלך ב-<a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</li>
+    </ul>
+    <p>השימוש של Onion במידע שמתקבל מ-Google APIs עומד ב-<a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, כולל דרישות ה-Limited Use.</p>
+
+    <h2>קוקיז</h2>
+    <p>Onion לא שומר קוקיז משלו. חלון ההתחברות של Google, אם פותחים אותו, כפוף למדיניות של Google.</p>
+
+    <h2>יצירת קשר</h2>
+    <p>שאלות או בקשות: דרך טופס הפידבק באפליקציה, או ב-<a href="https://github.com/TomerChermesh/onion/issues">GitHub</a>. את Onion בנה <a href="https://tomerchermesh.com">תומר חרמש</a>.</p>
+  </section>
+</main>
+</body>
+</html>

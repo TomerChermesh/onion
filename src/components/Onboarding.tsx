@@ -21,7 +21,7 @@ export const Onboarding = ({
   onPick: (p: Place) => void;
 }) => (
   <section
-    className="relative mx-auto mt-10 max-w-2xl overflow-hidden rounded-[28px] bg-[#EADFCB] px-6 pb-36 pt-10 sm:mt-16 sm:px-10"
+    className="relative mx-auto mb-16 mt-8 max-w-2xl overflow-hidden rounded-[28px] bg-[#EADFCB] px-6 pb-32 pt-9 sm:mb-24 sm:mt-14 sm:px-10 sm:pb-12 sm:pe-48"
     aria-labelledby="onboard-title"
   >
     <h1 id="onboard-title" className="text-balance text-[2.3rem] font-bold leading-[1.05] tracking-tight text-ink sm:text-[3rem]">
@@ -45,6 +45,6 @@ export const Onboarding = ({
         {message}
       </p>
     )}
-    <Peeker className="absolute -bottom-3 end-10 w-[130px]" />
+    <Peeker className="absolute -bottom-3 end-8 w-[120px] sm:end-10 sm:w-[140px]" />
   </section>
 );

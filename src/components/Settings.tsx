@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { TbCalendarEvent, TbCurrentLocation, TbLoader2, TbRefresh, TbTrashX } from "react-icons/tb";
-import { Copy } from "../lib/i18n";
+import { ALL_SOURCES, REGIONAL_SOURCES, SourceId } from "../../shared/types";
+import { Copy, SOURCE_LINKS, SOURCE_NAMES } from "../lib/i18n";
 import { Lang, Place, Saved, Unit } from "../lib/plan";
 import { Choice, Toggle } from "./Choice";
 import { PlaceSearch } from "./PlaceSearch";
@@ -33,6 +34,7 @@ export const Settings = ({
   locate,
   busy,
   calendarReady,
+  available,
   onConnectCalendar,
   onDisconnectCalendar,
   onClear,
@@ -44,6 +46,7 @@ export const Settings = ({
   locate: () => void;
   busy: "locate" | "calendar" | null;
   calendarReady: boolean;
+  available: SourceId[];
   onConnectCalendar: () => void;
   onDisconnectCalendar: () => void;
   onClear: () => void;
@@ -129,6 +132,45 @@ export const Settings = ({
           <Toggle label={c.localClimate} checked={saved.localClimate} onChange={(localClimate) => update({ localClimate })} />
         </Row>
       </Card>
+
+      <section id="sources" className="scroll-mt-6 rounded-3xl bg-card px-5 shadow-[0_1px_0_rgba(42,31,23,0.06),0_8px_24px_-16px_rgba(42,31,23,0.35)] sm:px-7">
+        <h2 className="pt-6 text-[1.3rem] font-bold tracking-tight text-ink">{c.sourcesTitle}</h2>
+        <p className="mt-0.5 text-[15px] leading-snug text-ink/60">{c.sourcesHint}</p>
+        <div className="divide-y divide-ink/10">
+          {ALL_SOURCES.filter((id) => available.includes(id)).map((id) => {
+            const on = !saved.sourcesOff.includes(id);
+            // Regional sources can't be the only one left, since they're silent elsewhere
+            const usable = available.filter((x) => !REGIONAL_SOURCES.includes(x));
+            const onUsable = usable.filter((x) => !saved.sourcesOff.includes(x));
+            const last = on && !REGIONAL_SOURCES.includes(id) && onUsable.length <= 1;
+            const hint = last ? c.sourceLastOne : REGIONAL_SOURCES.includes(id) ? c.sourceUsOnly : undefined;
+            return (
+              <div key={id} className="flex items-center justify-between gap-4 py-4">
+                <div className="min-w-0">
+                  <a
+                    href={SOURCE_LINKS[id]}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[17px] font-medium text-ink underline decoration-ink/20 underline-offset-4 hover:decoration-ink"
+                  >
+                    {SOURCE_NAMES[id]}
+                  </a>
+                  {hint && <p className="mt-0.5 text-[14px] leading-snug text-ink/55">{hint}</p>}
+                </div>
+                <Toggle
+                  label={SOURCE_NAMES[id]}
+                  checked={on}
+                  disabled={last}
+                  onChange={(v) =>
+                    update({ sourcesOff: v ? saved.sourcesOff.filter((x) => x !== id) : [...saved.sourcesOff, id] })
+                  }
+                />
+              </div>
+            );
+          })}
+        </div>
+        <div className="pb-2" />
+      </section>
 
       <Card title={c.calTitle}>
         <Row title={saved.calendarLinked ? c.calConnected : c.calNotConnected} hint={calendarReady ? c.calHow : c.calNotSet}>

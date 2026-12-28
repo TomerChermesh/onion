@@ -1,9 +1,8 @@
-import { SourceId } from "../../shared/types";
+import { ALL_SOURCES, REGIONAL_SOURCES, SourceId } from "../../shared/types";
 import { Copy, deg, SOURCE_LINKS, SOURCE_NAMES } from "../lib/i18n";
 import { Unit } from "../lib/plan";
 import { ItemKind, Namer } from "../lib/styles";
 
-const ALL: SourceId[] = ["open-meteo", "met-norway", "google", "accuweather"];
 
 // Mirrors layersFor() in lib/recommend.ts
 const ROWS: [number | null, number | null, string[]][] = [
@@ -14,7 +13,21 @@ const ROWS: [number | null, number | null, string[]][] = [
   [null, 7, ["sweater", "coat"]],
 ];
 
-export const How = ({ c, enabled, unit, climateNote, names }: { c: Copy; enabled: SourceId[]; unit: Unit; climateNote: string | null ; names: Namer }) => {
+export const How = ({
+  c,
+  enabled,
+  off,
+  unit,
+  climateNote,
+  names,
+}: {
+  c: Copy;
+  enabled: SourceId[];
+  off: SourceId[];
+  unit: Unit;
+  climateNote: string | null;
+  names: Namer;
+}) => {
   const range = (lo: number | null, hi: number | null) =>
     lo == null ? `< ${deg(hi!, unit)}` : hi == null ? `≥ ${deg(lo, unit)}` : `${deg(lo, unit)}–${deg(hi, unit)}`;
 
@@ -57,8 +70,10 @@ export const How = ({ c, enabled, unit, climateNote, names }: { c: Copy; enabled
       <section>
         <h2 className="text-[1.5rem] font-bold tracking-tight text-ink">{c.sourcesTitle}</h2>
         <ul className="mt-4 divide-y divide-ink/10 rounded-2xl bg-card">
-          {ALL.map((id) => {
-            const on = enabled.includes(id);
+          {ALL_SOURCES.map((id) => {
+            const connected = enabled.includes(id);
+            const on = connected && !off.includes(id);
+            const status = !connected ? c.sourceOff : off.includes(id) ? c.sourceUserOff : REGIONAL_SOURCES.includes(id) ? c.sourceUsOnly : c.sourceOn;
             return (
               <li key={id} className="flex items-center justify-between gap-3 px-4 py-3 text-[16px]">
                 <a
@@ -71,7 +86,7 @@ export const How = ({ c, enabled, unit, climateNote, names }: { c: Copy; enabled
                 </a>
                 <span className={`flex items-center gap-2 text-[14px] ${on ? "text-sprout" : "text-ink/50"}`}>
                   <span className={`h-2 w-2 rounded-full ${on ? "bg-sprout" : "bg-ink/25"}`} aria-hidden />
-                  {on ? c.sourceOn : c.sourceOff}
+                  {status}
                 </span>
               </li>
             );
