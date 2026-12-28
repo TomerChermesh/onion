@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { TbCalendarEvent, TbCurrentLocation, TbLoader2, TbRefresh, TbTrashX } from "react-icons/tb";
+import { TbCalendarEvent, TbCheck, TbCurrentLocation, TbLoader2, TbRefresh, TbTrashX } from "react-icons/tb";
 import { ALL_SOURCES, REGIONAL_SOURCES, SourceId } from "../../shared/types";
 import { Copy, SOURCE_LINKS, SOURCE_NAMES } from "../lib/i18n";
 import { Lang, Place, Saved, Unit } from "../lib/plan";
@@ -208,8 +208,18 @@ export const Settings = ({
         </Row>
       </Card>
 
-      {(install.mode === "prompt" || install.mode === "ios") && (
-        <Card title={c.installTitle}>
+      <Card title={c.installTitle}>
+        {install.mode === "installed" ? (
+          <Row title={c.installedTitle} hint={c.installedHint}>
+            <span className="grid h-9 w-9 place-items-center rounded-full bg-sprout text-card">
+              <TbCheck aria-hidden />
+            </span>
+          </Row>
+        ) : install.mode === "desktop" ? (
+          <Row title={c.installOnPhone} hint={c.desktopHint}>
+            <span />
+          </Row>
+        ) : (
           <Row title={c.installTitle} hint={c.installBody}>
             <button
               type="button"
@@ -219,9 +229,9 @@ export const Settings = ({
               {c.installCta}
             </button>
           </Row>
-          {iosSteps && <IosSteps c={c} onClose={() => setIosSteps(false)} />}
-        </Card>
-      )}
+        )}
+        {iosSteps && <IosSteps c={c} android={install.mode === "android"} onClose={() => setIosSteps(false)} />}
+      </Card>
 
       <Card title={c.dataTitle}>
         <Row title={c.clearData} hint={c.dataHint}>
