@@ -321,7 +321,7 @@ export const App = () => {
 
   return (
     <div
-      className="min-h-screen pb-20 transition-colors duration-700 md:pb-0"
+      className="min-h-screen pb-[calc(6.5rem+env(safe-area-inset-bottom))] transition-colors duration-700 md:pb-0"
       style={{ backgroundColor: tab === "settings" ? "#F2EDE3" : tint }}
     >
       <GarmentDefs />
@@ -527,10 +527,10 @@ export const App = () => {
 
       <Footer c={c} />
 
-      {/* Phone tab bar, within thumb reach */}
+      {/* Phone tab bar: floats clear of the screen edges and the home indicator, within thumb reach */}
       <nav
         aria-label="Onion"
-        className="fixed inset-x-0 bottom-0 z-30 flex border-t border-ink/10 bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        className="fixed inset-x-4 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex rounded-[26px] border border-ink/10 bg-paper/90 px-1.5 py-1 shadow-[0_10px_30px_-12px_rgba(42,31,23,0.45)] backdrop-blur md:hidden"
       >
         {navItems.map((n) => (
           <button
@@ -538,10 +538,10 @@ export const App = () => {
             type="button"
             onClick={() => go(n.id)}
             aria-current={tab === n.id ? "page" : undefined}
-            className={`flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[12px] font-medium transition-colors ${tab === n.id ? "text-ink" : "text-ink/50"}`}
+            className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 py-1.5 text-[12px] font-medium leading-tight transition-colors ${tab === n.id ? "text-ink" : "text-ink/55"}`}
           >
             <span
-              className={`grid h-8 w-14 place-items-center rounded-full text-[21px] transition-colors ${tab === n.id ? "bg-peel/35" : ""}`}
+              className={`grid h-8 w-12 place-items-center rounded-full text-[21px] transition-colors ${tab === n.id ? "bg-peel/35" : ""}`}
             >
               {n.icon}
             </span>

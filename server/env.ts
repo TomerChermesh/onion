@@ -15,14 +15,10 @@ export interface Env {
   FEEDBACK_SALT?: string;
   /** OAuth client ID for the Google Calendar import (public, sent to the browser) */
   GOOGLE_CLIENT_ID?: string;
-  /** Google Maps Platform key with the Weather API enabled. Optional. */
-  GOOGLE_WEATHER_API_KEY?: string;
   /** WeatherAPI.com key (free plan). Optional. */
   WEATHERAPI_KEY?: string;
   /** Pirate Weather key (free plan). Optional. */
   PIRATEWEATHER_KEY?: string;
-  /** AccuWeather Core Weather key. Optional. */
-  ACCUWEATHER_API_KEY?: string;
   /** Feedback emails (all four needed): API token allowed to send email, the account it belongs to, and the addresses */
   EMAIL_API_TOKEN?: string;
   CF_ACCOUNT_ID?: string;

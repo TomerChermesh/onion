@@ -3,8 +3,6 @@ import { cached } from "./cache";
 import { Env } from "./env";
 import { round } from "./http";
 import { mockHours } from "./mock";
-import { fetchAccuWeather } from "./providers/accuWeather";
-import { fetchGoogleWeather } from "./providers/googleWeather";
 import { fetchMetNorway } from "./providers/metNorway";
 import { fetchNws, inNwsArea, NotHere } from "./providers/nws";
 import { fetchPirateWeather } from "./providers/pirateWeather";
@@ -21,12 +19,9 @@ export const enabledSources = (env: Env): SourceId[] => {
   if (env.WEATHERAPI_KEY) list.push("weatherapi");
   if (env.PIRATEWEATHER_KEY) list.push("pirate");
   list.push("nws");
-  if (env.GOOGLE_WEATHER_API_KEY) list.push("google");
-  if (env.ACCUWEATHER_API_KEY) list.push("accuweather");
   return list;
 };
 
-// AccuWeather's free tier has a small daily quota, so it is cached longer than the others
 const TTL: Record<SourceId, number> = {
   "open-meteo": 30 * 60,
   "met-norway": 30 * 60,
@@ -34,8 +29,6 @@ const TTL: Record<SourceId, number> = {
   // Pirate Weather's free plan is 10,000 calls a month, so it is kept a little longer
   pirate: 60 * 60,
   nws: 30 * 60,
-  google: 30 * 60,
-  accuweather: 90 * 60,
 };
 
 const load = (id: SourceId, lat: number, lon: number, env: Env): Promise<HourPoint[]> => {
@@ -55,10 +48,6 @@ const load = (id: SourceId, lat: number, lon: number, env: Env): Promise<HourPoi
       return fetchPirateWeather(lat, lon, env.PIRATEWEATHER_KEY!);
     case "nws":
       return fetchNws(lat, lon);
-    case "google":
-      return fetchGoogleWeather(lat, lon, env.GOOGLE_WEATHER_API_KEY!);
-    case "accuweather":
-      return fetchAccuWeather(lat, lon, env.ACCUWEATHER_API_KEY!);
   }
 };
 

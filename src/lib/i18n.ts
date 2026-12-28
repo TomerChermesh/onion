@@ -177,9 +177,9 @@ const he = {
     "התחזיות מגיעות מספקים חיצוניים ויכולות לטעות. ההמלצות של Onion הן כיוון כללי ולא ייעוץ. לפני יציאה במזג אוויר קיצוני כדאי לבדוק את ההנחיות הרשמיות.",
     "הלו״ז נשמר רק בדפדפן הזה. כדי להביא תחזית, המיקומים נשלחים לשרת שלנו מעוגלים לבערך קילומטר, ומשם לספקי התחזית. חיפוש מקומות עובר דרך OpenStreetMap. משוב שנשלח נשמר אצלנו עם הדירוג והטקסט בלבד.",
     "ביבוא מהיומן, האירועים נקראים בדפדפן בלבד. רק המיקום של כל אירוע נשלח לחיפוש, והיומן לא נשמר אצלנו.",
-    "Onion לא קשור ל-Google, ל-AccuWeather, ל-MET Norway או ל-Open-Meteo. Google ו-Google Calendar הם סימנים מסחריים של Google LLC. AccuWeather הוא סימן מסחרי של AccuWeather, Inc.",
+    "Onion לא קשור לאף אחד מספקי התחזית או ל-Google. Google ו-Google Calendar הם סימנים מסחריים של Google LLC.",
   ],
-  credits: "נתוני מזג האוויר מגיעים מ-Open-Meteo ומ-MET Norway ברישיון CC BY 4.0, משירות מזג האוויר האמריקאי למקומות בארה״ב, ומ-WeatherAPI.com, Pirate Weather, Google Weather ו-AccuWeather כשהם מחוברים. המקומות מ-OpenStreetMap, © התורמים שלו.",
+  credits: "נתוני מזג האוויר מגיעים מ-Open-Meteo ומ-MET Norway ברישיון CC BY 4.0, משירות מזג האוויר האמריקאי למקומות בארה״ב, ומ-WeatherAPI.com ו-Pirate Weather. המקומות מ-OpenStreetMap, © התורמים שלו.",
   madeBy: "נבנה על ידי",
   author: "תומר חרמש",
   coffeeText: "Onion חינמי ובלי פרסומות. אם הוא חסך לך רטיבות, קפה עוזר להמשיך לפתח אותו.",
@@ -372,9 +372,9 @@ const en: Copy = {
     "Forecasts come from third-party providers and can be wrong. Onion's suggestions are a rough guide, not advice. In extreme weather, check official guidance before you go out.",
     "Your plan is saved in this browser only. To fetch forecasts, your places are sent to our server rounded to about 1 km, and from there to the weather providers. Place search goes through OpenStreetMap. Feedback you send is stored with just the rating and text.",
     "Calendar import reads your events in the browser. Only each event's location is sent for lookup, and your calendar is not stored.",
-    "Onion is not affiliated with Google, AccuWeather, MET Norway or Open-Meteo. Google and Google Calendar are trademarks of Google LLC. AccuWeather is a trademark of AccuWeather, Inc.",
+    "Onion is not affiliated with any of its forecast providers or with Google. Google and Google Calendar are trademarks of Google LLC.",
   ],
-  credits: "Weather data: Open-Meteo.com and MET Norway (CC BY 4.0), the US National Weather Service for US places, plus WeatherAPI.com, Pirate Weather, Google Weather and AccuWeather when connected. Places: © OpenStreetMap contributors.",
+  credits: "Weather data: Open-Meteo.com and MET Norway (CC BY 4.0), the US National Weather Service for US places, WeatherAPI.com and Pirate Weather. Places: © OpenStreetMap contributors.",
   madeBy: "Built by",
   author: "Tomer Chermesh",
   coffeeText: "Onion is free and has no ads. If it saved you from a soaking, a coffee helps keep it going.",
@@ -404,8 +404,6 @@ export const SOURCE_NAMES: Record<SourceId, string> = {
   weatherapi: "WeatherAPI",
   pirate: "Pirate Weather",
   nws: "US National Weather Service",
-  google: "Google Weather",
-  accuweather: "AccuWeather",
 };
 
 export const SOURCE_LINKS: Record<SourceId, string> = {
@@ -414,8 +412,6 @@ export const SOURCE_LINKS: Record<SourceId, string> = {
   weatherapi: "https://www.weatherapi.com/",
   pirate: "https://pirateweather.net/",
   nws: "https://www.weather.gov/",
-  google: "https://developers.google.com/maps/documentation/weather",
-  accuweather: "https://www.accuweather.com/",
 };
 
 /** Temperatures are kept in °C everywhere and converted only for display */
