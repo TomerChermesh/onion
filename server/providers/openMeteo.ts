@@ -36,7 +36,8 @@ export const fetchOpenMeteo = async (lat: number, lon: number): Promise<HourPoin
       "temperature_2m,apparent_temperature,precipitation_probability,precipitation,wind_speed_10m,wind_gusts_10m,uv_index,weather_code",
     timeformat: "unixtime",
     timezone: "GMT",
-    forecast_days: "3",
+    // A week ahead for the day picker, plus a day of slack across time zones
+    forecast_days: "8",
     // The past week tells us what people here are used to (see the baseline in forecast.ts)
     past_days: "7",
     wind_speed_unit: "kmh",

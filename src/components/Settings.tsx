@@ -4,6 +4,7 @@ import { ALL_SOURCES, REGIONAL_SOURCES, SourceId } from "../../shared/types";
 import { Copy, SOURCE_LINKS, SOURCE_NAMES } from "../lib/i18n";
 import { Lang, Place, Saved, Unit } from "../lib/plan";
 import { Choice, Toggle } from "./Choice";
+import { FeelDial } from "./Controls";
 import { PlaceSearch } from "./PlaceSearch";
 import { IosSteps, useInstall } from "./Install";
 import { StylePicker } from "./StylePicker";
@@ -108,6 +109,15 @@ export const Settings = ({
         <p className="mt-0.5 text-[15px] leading-snug text-ink/60">{c.styleHint}</p>
         <StylePicker value={saved.style} lang={saved.lang} label={c.styleTitle} onChange={(style) => update({ style })} />
       </section>
+
+      <Card title={c.feelTitle}>
+        <div className="pb-6">
+          <p className="mt-0.5 text-[15px] leading-snug text-ink/60">{c.feelHint}</p>
+          <div className="mt-4">
+            <FeelDial value={saved.feel} onChange={(f) => update({ feel: f })} c={c} unit={saved.unit} />
+          </div>
+        </div>
+      </Card>
 
       <Card title={c.locationTitle}>
         <div className="py-5">

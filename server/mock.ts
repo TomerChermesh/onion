@@ -15,7 +15,7 @@ export const mockHours = (id: SourceId, lat: number, lon: number): HourPoint[] =
   const start = Math.floor(Date.now() / 3_600_000) * 3600 - 6 * 3600;
   const seed = (lat * 7 + lon * 3) % 2;
   const hours: HourPoint[] = [];
-  for (let i = -24 * 7; i < 60; i++) {
+  for (let i = -24 * 7; i < 24 * 8; i++) {
     const t = start + i * 3600;
     const local = new Date(t * 1000).getHours();
     // Coldest near 6:00, warmest near 14:00
