@@ -1,5 +1,5 @@
 import { MergedHour } from "./aggregate";
-import { Day, dayStart, Mode, sortStops, Stop } from "./plan";
+import { Mode, sortStops, Stop } from "./plan";
 
 /**
  * A stretch of the day spent in the weather. Outdoor stops count whole. An indoor stop counts only
@@ -23,10 +23,10 @@ const minutes = (hhmm: string) => {
 export const exposuresFor = (
   stops: Stop[],
   hoursOf: (s: Stop) => MergedHour[] | undefined,
-  day: Day,
+  /** Unix seconds of local midnight on the day; the server works it out for the user's time zone */
+  base: number,
   usual: Mode,
 ): Exposure[] => {
-  const base = dayStart(day).getTime() / 1000;
   const list: Exposure[] = [];
   const ordered = sortStops(stops);
 

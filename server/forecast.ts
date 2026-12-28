@@ -79,9 +79,14 @@ export const handleForecast = async (body: unknown, env: Env): Promise<Response>
     points.push({ lat: round(lat, 2), lon: round(lon, 2) });
   }
 
+  const payload: ForecastResponse = { points: await loadPoints(points, (body as { off?: unknown })?.off, env) };
+  return Response.json(payload);
+};
+
+/** Forecasts for points already on the ~1 km grid, from every source the user hasn't switched off */
+export const loadPoints = async (points: { lat: number; lon: number }[], off: unknown, env: Env): Promise<PointForecast[]> => {
   // The browser may leave out sources the user switched off, never add any
   const available = enabledSources(env);
-  const off = (body as { off?: unknown })?.off;
   const wanted = Array.isArray(off) ? available.filter((id) => !off.includes(id)) : available;
   const sources = wanted.length ? wanted : available;
   // Open-Meteo's past week sets the local baseline, so it is loaded even when switched off
@@ -100,6 +105,5 @@ export const handleForecast = async (body: unknown, env: Env): Promise<Response>
       return { lat, lon, baseline, sources: shown.map((r) => ({ ...r, hours: r.hours.filter((h) => h.t >= since) })) };
     })
   );
-  const payload: ForecastResponse = { points: result };
-  return Response.json(payload);
+  return result;
 };

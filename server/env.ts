@@ -4,6 +4,7 @@ export interface D1Like {
     bind: (...values: unknown[]) => {
       first: <T>() => Promise<T | null>;
       run: () => Promise<unknown>;
+      all: <T>() => Promise<{ results: T[] }>;
     };
   };
 }
@@ -24,6 +25,11 @@ export interface Env {
   CF_ACCOUNT_ID?: string;
   FEEDBACK_TO?: string;
   FEEDBACK_FROM?: string;
+  /** Morning reminders: VAPID keys for Web Push (the private one as a JWK JSON string), and the key the cron Worker sends */
+  VAPID_PUBLIC_KEY?: string;
+  VAPID_PRIVATE_JWK?: string;
+  VAPID_SUBJECT?: string;
+  TICK_KEY?: string;
   /** Local development only: serve generated sample data instead of calling providers */
   ONION_MOCK?: string;
 }
