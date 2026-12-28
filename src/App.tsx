@@ -15,6 +15,7 @@ import { DayFlip, FeelDial } from "./components/Controls";
 import { DayTimeline } from "./components/DayTimeline";
 import { Feedback } from "./components/Feedback";
 import { Footer } from "./components/Footer";
+import { InstallCard } from "./components/Install";
 import { GarmentDefs } from "./components/Garments";
 import { How } from "./components/How";
 import { Logo } from "./components/OnionMark";
@@ -406,6 +407,7 @@ export const App = () => {
               </button>
             </div>
 
+            <InstallCard c={c} />
             {config?.feedback && <Feedback c={c} lang={lang} context="outfit" />}
           </>
         )}

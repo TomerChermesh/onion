@@ -5,6 +5,7 @@ import { Copy, SOURCE_LINKS, SOURCE_NAMES } from "../lib/i18n";
 import { Lang, Place, Saved, Unit } from "../lib/plan";
 import { Choice, Toggle } from "./Choice";
 import { PlaceSearch } from "./PlaceSearch";
+import { IosSteps, useInstall } from "./Install";
 import { StylePicker } from "./StylePicker";
 
 type GeoState = "granted" | "denied" | "prompt" | "unsupported";
@@ -52,6 +53,8 @@ export const Settings = ({
   onClear: () => void;
 }) => {
   const [geo, setGeo] = useState<GeoState>("prompt");
+  const install = useInstall();
+  const [iosSteps, setIosSteps] = useState(false);
   const button =
     "inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-[15px] font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper disabled:opacity-50";
 
@@ -204,6 +207,21 @@ export const Settings = ({
           </div>
         </Row>
       </Card>
+
+      {(install.mode === "prompt" || install.mode === "ios") && (
+        <Card title={c.installTitle}>
+          <Row title={c.installTitle} hint={c.installBody}>
+            <button
+              type="button"
+              onClick={() => (install.mode === "prompt" ? install.install() : setIosSteps(true))}
+              className={`${button} bg-ink text-paper hover:bg-ink/90`}
+            >
+              {c.installCta}
+            </button>
+          </Row>
+          {iosSteps && <IosSteps c={c} onClose={() => setIosSteps(false)} />}
+        </Card>
+      )}
 
       <Card title={c.dataTitle}>
         <Row title={c.clearData} hint={c.dataHint}>
