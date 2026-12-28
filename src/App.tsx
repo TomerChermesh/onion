@@ -167,10 +167,9 @@ export const App = () => {
     const down = new Set<SourceId>();
     load.data.points.forEach((p) => p.sources.forEach((s) => !s.ok && down.add(s.id)));
     down.forEach((id) => list.push(c.sourceDown(SOURCE_NAMES[id])));
-    if (outfit && outfit.spread >= 3) list.push(c.disagree);
-    if (climateNote) list.push(climateNote);
+    // Disagreement and the local tuning are explained on "How it works"; here only what's missing
     return list;
-  }, [load, outfit, c, climateNote]);
+  }, [load, c]);
 
   const sourceCount =
     load.status === "ok" ? new Set(load.data.points.flatMap((p) => p.sources.filter((s) => s.ok).map((s) => s.id))).size : 0;
@@ -382,6 +381,7 @@ export const App = () => {
               )}
               {load.status === "ok" && !outfit && <p className="py-16 text-[18px] text-ink/70">{c.noHours}</p>}
               {outfit && <Result
+                  places={new Set(stops.map((s) => s.name)).size}
                   outfit={outfit}
                   c={c}
                   notes={notes}

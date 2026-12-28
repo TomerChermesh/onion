@@ -136,6 +136,7 @@ npm run dev
 | `ACCUWEATHER_API_KEY` | AccuWeather as a source | A Core Weather key from developer.accuweather.com. The free tier covers the next 12 hours |
 | `FEEDBACK_DB` | The feedback form | A D1 binding (not a variable). Create the table with `migrations/0001_feedback.sql`. Without it the form is hidden |
 | `FEEDBACK_SALT` | Feedback rate limiting | A random secret mixed into the sender hash |
+| `EMAIL_API_TOKEN`, `CF_ACCOUNT_ID`, `FEEDBACK_TO`, `FEEDBACK_FROM` | An email for each feedback | Cloudflare Email Sending: a token that can send email, the account ID, a verified destination address and a sender on a domain set up for sending. The feedback is saved in D1 either way |
 | `ONION_MOCK` | Offline development | Set to `1` to serve generated sample forecasts. Never set it in production |
 
 With nothing set, Onion runs on Open-Meteo and MET Norway and shows the calendar button as not set up.

@@ -23,6 +23,11 @@ export interface Env {
   PIRATEWEATHER_KEY?: string;
   /** AccuWeather Core Weather key. Optional. */
   ACCUWEATHER_API_KEY?: string;
+  /** Feedback emails (all four needed): API token allowed to send email, the account it belongs to, and the addresses */
+  EMAIL_API_TOKEN?: string;
+  CF_ACCOUNT_ID?: string;
+  FEEDBACK_TO?: string;
+  FEEDBACK_FROM?: string;
   /** Local development only: serve generated sample data instead of calling providers */
   ONION_MOCK?: string;
 }
