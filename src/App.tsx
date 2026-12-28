@@ -12,6 +12,7 @@ import {
 } from "react-icons/tb";
 import { AppConfig, ForecastResponse, SourceId } from "../shared/types";
 import { DayStrip, dayTitle } from "./components/Controls";
+import { Routine } from "./components/Routine";
 import { DayTimeline } from "./components/DayTimeline";
 import { Feedback } from "./components/Feedback";
 import { Footer } from "./components/Footer";
@@ -36,7 +37,12 @@ import {
   freshSaved,
   loadSaved,
   newId,
+  mapPlans,
   Place,
+  planFor,
+  Scope,
+  withPlan,
+  dateKey,
   save,
   Saved,
   sortStops,
@@ -72,7 +78,18 @@ export const App = () => {
   const [message, setMessage] = useState<string | null>(null);
   const reqId = useRef(0);
 
-  const { stops, feel, lang, unit } = saved;
+  const { feel, lang, unit } = saved;
+  // The day as it really is (a one-off wins over the routine), and what the plan screen edits
+  const stops = useMemo(() => planFor(saved, day), [saved, day]);
+  const hasOneOff = !!saved.dated[dateKey(dayStart(day))];
+  const [scopePick, setScopePick] = useState<Scope | null>(null);
+  useEffect(() => setScopePick(null), [day]);
+  const scope: Scope = scopePick ?? (hasOneOff ? "date" : "week");
+  const editing = useMemo(
+    () => (scope === "week" ? saved.week[dayStart(day).getDay()] ?? [] : stops),
+    [scope, saved.week, day, stops],
+  );
+  const setStops = (next: Stop[]) => setSaved((s) => withPlan(s, day, next, scope));
   const c = COPY[lang];
   const names = useMemo(() => namer(lang, saved.style), [lang, saved.style]);
   const update = useCallback((patch: Partial<Saved>) => setSaved((s) => ({ ...s, ...patch })), []);
@@ -104,9 +121,9 @@ export const App = () => {
 
   const points = useMemo(() => {
     const seen = new Map<string, { lat: number; lon: number }>();
-    stops.forEach((s) => seen.set(pointKey(s), { lat: s.lat, lon: s.lon }));
+    [...stops, ...editing].forEach((s) => seen.set(pointKey(s), { lat: s.lat, lon: s.lon }));
     return [...seen.values()];
-  }, [stops]);
+  }, [stops, editing]);
   const pointsKey = points.map(pointKey).join("|") + `|off:${saved.sourcesOff.join(",")}`;
 
   const loadForecast = useCallback(() => {
@@ -130,7 +147,7 @@ export const App = () => {
     return map;
   }, [load]);
 
-  const ordered = useMemo(() => sortStops(stops), [stops]);
+  const ordered = useMemo(() => sortStops(editing), [editing]);
 
   const stopHours = useMemo(
     () =>
@@ -179,37 +196,34 @@ export const App = () => {
 
   // ----- Plan edits -----
 
-  const changeStop = (s: Stop) => update({ stops: stops.map((x) => (x.id === s.id ? s : x)) });
-  const removeStop = (id: string) => stops.length > 1 && update({ stops: stops.filter((x) => x.id !== id) });
+  const changeStop = (s: Stop) => setStops(editing.map((x) => (x.id === s.id ? s : x)));
+  const removeStop = (id: string) => editing.length > 1 && setStops(editing.filter((x) => x.id !== id));
 
   const addStop = () => {
-    if (stops.length >= MAX_STOPS) return setMessage(c.maxStops);
+    if (editing.length >= MAX_STOPS) return setMessage(c.maxStops);
     const last = ordered.at(-1);
     if (!last) return;
     const from = last.to;
     const [h, m] = from.split(":").map(Number);
     const to = `${String(Math.min(h + 3, 23)).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
     const place = saved.home ?? last;
-    update({
-      stops: [
-        ...stops,
+    setStops([
+        ...editing,
         // A place you add is usually a building: only getting there and back counts
         { id: newId(), name: place.name, detail: place.detail, lat: place.lat, lon: place.lon, from, to: to <= from ? "23:30" : to, indoor: true },
-      ],
-    });
+    ]);
   };
 
   /** A new default place also moves the stops that were still sitting at the old one */
   const setHome = useCallback(
     (home: Place) =>
-      setSaved((s) => ({
-        ...s,
-        home,
-        // The first place ever picked becomes the whole day; later, stops still at the old default move with it
-        stops: s.stops.length
-          ? s.stops.map((x) => (!x.fromCalendar && s.home && samePlace(x, s.home) ? { ...x, ...home } : x))
-          : defaultStops(home),
-      })),
+      setSaved((s) => {
+        // The first place ever picked becomes every day; later, stops still at the old default move with it
+        const moved = s.week.some((d) => d.length)
+          ? mapPlans(s, (list) => list.map((x) => (!x.fromCalendar && s.home && samePlace(x, s.home) ? { ...x, ...home } : x)))
+          : { ...s, week: Array.from({ length: 7 }, () => defaultStops(home)) };
+        return { ...moved, home };
+      }),
     [],
   );
 
@@ -238,11 +252,12 @@ export const App = () => {
   const locateFirstStop = useCallback(
     (quiet = false) =>
       geolocate((p) => {
-        setSaved((s) => {
-          const first = sortStops(s.stops).find((x) => !x.fromCalendar);
-          if (!first) return s;
-          return { ...s, stops: s.stops.map((x) => (x.id === first.id ? { ...x, ...p } : x)) };
-        });
+        setSaved((s) =>
+          mapPlans(s, (list) => {
+            const first = sortStops(list).find((x) => !x.fromCalendar);
+            return first ? list.map((x) => (x.id === first.id ? { ...x, ...p } : x)) : list;
+          }),
+        );
       }, quiet),
     [geolocate],
   );
@@ -292,7 +307,11 @@ export const App = () => {
       }
       if (found.length) {
         // Calendar events replace earlier calendar stops but keep the ones you added by hand
-        setSaved((s) => ({ ...s, stops: [...s.stops.filter((x) => !x.fromCalendar), ...found].slice(0, MAX_STOPS) }));
+        // and only change this date, never the weekly routine
+        setSaved((s) =>
+          withPlan(s, day, [...planFor(s, day).filter((x) => !x.fromCalendar), ...found].slice(0, MAX_STOPS), "date"),
+        );
+        setScopePick("date");
       }
       setMessage(
         [found.length ? c.calAdded(found.length) : c.calNone, missed.length ? c.calSkipped(missed.join(", ")) : ""]
@@ -432,6 +451,24 @@ export const App = () => {
             <div className="mt-5">
               <DayStrip value={day} onChange={setDay} c={c} lang={lang} />
             </div>
+            <Routine
+              day={day}
+              scope={scope}
+              onScope={setScopePick}
+              hasOneOff={hasOneOff}
+              onBackToRoutine={() => {
+                const key = dateKey(dayStart(day));
+                setSaved((x) => ({ ...x, dated: Object.fromEntries(Object.entries(x.dated).filter(([k]) => k !== key)) }));
+                setScopePick("week");
+              }}
+              onCopy={(days) => {
+                const from = saved.week[dayStart(day).getDay()] ?? [];
+                setSaved((x) => ({ ...x, week: x.week.map((w, i) => (days.includes(i) ? from.map((st) => ({ ...st, id: newId() })) : w)) }));
+                setMessage(c.copied(days.length));
+              }}
+              c={c}
+              lang={lang}
+            />
 
             <div className="mt-5 flex flex-wrap gap-2">
               <button
@@ -472,7 +509,7 @@ export const App = () => {
                   c={c}
                   lang={lang}
                   unit={unit}
-                  canRemove={stops.length > 1}
+                  canRemove={editing.length > 1}
                   usual={saved.mode}
                   onChange={changeStop}
                   onRemove={() => removeStop(stop.id)}

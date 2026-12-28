@@ -34,7 +34,12 @@ export interface Stop {
 }
 
 export interface Saved {
-  stops: Stop[];
+  /** Older saves kept one plan for every day; read once to seed the weekly routine */
+  stops?: Stop[];
+  /** The usual plan for each weekday, Sunday first (Date.getDay order) */
+  week: Stop[][];
+  /** One-off plans for a date ("YYYY-MM-DD"), from editing just that day or a calendar import */
+  dated: Record<string, Stop[]>;
   feel: Feel;
   lang: Lang;
   unit: Unit;
@@ -67,7 +72,7 @@ export const freshSaved = (): Saved => {
   // Fahrenheit for the few places that still use it
   const unit: Unit = /^en-(US|LR|MM)|-(BS|BZ|KY|PW)$/i.test(navigator.language ?? "") ? "f" : "c";
   // No made-up starting place: Onion waits for a location or a search
-  return { stops: [], feel: "normal", lang, unit, home: null, autoLocate: false, calendarLinked: false, localClimate: true, style: "casual", sourcesOff: [], mode: "walk" };
+  return { week: [[], [], [], [], [], [], []], dated: {}, feel: "normal", lang, unit, home: null, autoLocate: false, calendarLinked: false, localClimate: true, style: "casual", sourcesOff: [], mode: "walk" };
 };
 
 export const loadSaved = (): Saved => {
@@ -77,7 +82,22 @@ export const loadSaved = (): Saved => {
     if (raw) {
       const s = JSON.parse(raw) as Partial<Saved>;
       // Older saves lack the newer settings; fill them in
-      if (Array.isArray(s.stops)) return { ...fresh, ...s, stops: s.stops, sourcesOff: Array.isArray(s.sourcesOff) ? s.sourcesOff : [], home: s.home ?? (s.stops[0] ? { name: s.stops[0].name, detail: s.stops[0].detail, lat: s.stops[0].lat, lon: s.stops[0].lon } : null) };
+      const old = Array.isArray(s.stops) ? s.stops : [];
+      const week = Array.isArray(s.week) && s.week.length === 7 ? s.week : Array.from({ length: 7 }, () => old);
+      // One-off plans for days that have passed are no use any more
+      const today = dateKey(dayStart(0));
+      const dated = Object.fromEntries(Object.entries(s.dated ?? {}).filter(([k]) => k >= today));
+      const first = week.flat()[0];
+      if (week.some((d) => d.length) || s.home)
+        return {
+          ...fresh,
+          ...s,
+          stops: undefined,
+          week,
+          dated,
+          sourcesOff: Array.isArray(s.sourcesOff) ? s.sourcesOff : [],
+          home: s.home ?? (first ? { name: first.name, detail: first.detail, lat: first.lat, lon: first.lon } : null),
+        };
     }
   } catch {
     // Storage can be blocked or hold an older shape; start fresh
@@ -100,6 +120,32 @@ export const save = (s: Saved) => {
     // Private mode or full storage: the plan just won't be remembered
   }
 };
+
+/** Local calendar date as "YYYY-MM-DD" */
+export const dateKey = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/** The plan for a day: a one-off for that date if there is one, otherwise that weekday's routine */
+export const planFor = (s: Saved, day: Day): Stop[] => {
+  const d = dayStart(day);
+  return s.dated[dateKey(d)] ?? s.week[d.getDay()] ?? [];
+};
+
+export type Scope = "week" | "date";
+
+/** Write a day's plan to its weekday routine or to just that date */
+export const withPlan = (s: Saved, day: Day, stops: Stop[], scope: Scope): Saved => {
+  const d = dayStart(day);
+  if (scope === "date") return { ...s, dated: { ...s.dated, [dateKey(d)]: stops } };
+  return { ...s, week: s.week.map((w, i) => (i === d.getDay() ? stops : w)) };
+};
+
+/** Apply a change to every plan: each weekday and each one-off */
+export const mapPlans = (s: Saved, fn: (stops: Stop[]) => Stop[]): Saved => ({
+  ...s,
+  week: s.week.map(fn),
+  dated: Object.fromEntries(Object.entries(s.dated).map(([k, v]) => [k, fn(v)])),
+});
 
 /** Midnight of the chosen day, as a local Date */
 export const dayStart = (day: Day): Date => {
