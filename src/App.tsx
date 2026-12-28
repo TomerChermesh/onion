@@ -15,6 +15,7 @@ import { DayFlip, FeelDial } from "./components/Controls";
 import { DayTimeline } from "./components/DayTimeline";
 import { Feedback } from "./components/Feedback";
 import { Footer } from "./components/Footer";
+import { GarmentDefs } from "./components/Garments";
 import { How } from "./components/How";
 import { Logo } from "./components/OnionMark";
 import { Onboarding } from "./components/Onboarding";
@@ -324,6 +325,7 @@ export const App = () => {
       className="min-h-screen pb-20 transition-colors duration-700 md:pb-0"
       style={{ backgroundColor: tab === "settings" ? "#F2EDE3" : tint }}
     >
+      <GarmentDefs />
       <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 pt-5 sm:px-8 sm:pt-7">
         <button
           type="button"
