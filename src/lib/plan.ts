@@ -5,7 +5,7 @@ export const WEEK = 7;
 export type Feel = "cold" | "normal" | "warm";
 export type Lang = "he" | "en";
 export type Unit = "c" | "f";
-export type Tab = "outfit" | "plan" | "how" | "settings";
+export type Tab = "outfit" | "plan" | "trip" | "how" | "settings";
 /** How you get to a place */
 export type Mode = "walk" | "bike" | "transit" | "car";
 export const MODES: Mode[] = ["walk", "transit", "bike", "car"];
@@ -57,6 +57,8 @@ export interface Saved {
   sourcesOff: import("../../shared/types").SourceId[];
   /** How you usually get around */
   mode: Mode;
+  /** The trip screen: where and which dates (YYYY-MM-DD), and what's already packed */
+  trip: { place: Place | null; start: string | null; end: string | null; checked: string[] };
   /** Morning reminder settings on this device */
   reminder: import("./reminder").ReminderSettings;
 }
@@ -74,7 +76,7 @@ export const freshSaved = (): Saved => {
   // Fahrenheit for the few places that still use it
   const unit: Unit = /^en-(US|LR|MM)|-(BS|BZ|KY|PW)$/i.test(navigator.language ?? "") ? "f" : "c";
   // No made-up starting place: Onion waits for a location or a search
-  return { week: [[], [], [], [], [], [], []], dated: {}, feel: "normal", lang, unit, home: null, autoLocate: false, calendarLinked: false, localClimate: true, style: "casual", sourcesOff: [], mode: "walk", reminder: { on: false, days: [0, 1, 2, 3, 4, 5, 6], at: "07:00", weekendAt: "09:00" } };
+  return { week: [[], [], [], [], [], [], []], dated: {}, feel: "normal", lang, unit, home: null, autoLocate: false, calendarLinked: false, localClimate: true, style: "casual", sourcesOff: [], mode: "walk", trip: { place: null, start: null, end: null, checked: [] }, reminder: { on: false, days: [0, 1, 2, 3, 4, 5, 6], at: "07:00", weekendAt: "09:00" } };
 };
 
 export const loadSaved = (): Saved => {
