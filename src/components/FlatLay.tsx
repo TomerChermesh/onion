@@ -101,7 +101,7 @@ export const FlatLay = ({
   const [taps, setTaps] = useState<Record<string, number>>({});
   const [said, setSaid] = useState<{ text: string; key: number } | null>(null);
   const [lookAt, setLookAt] = useState<{ x: number; y: number } | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const why = (kind: string, label: string) => reasonFor(kind, label, outfit, c, unit, fmtHour);
