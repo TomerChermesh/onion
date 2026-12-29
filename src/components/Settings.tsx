@@ -14,12 +14,13 @@ import { Lang, Place, Saved, Unit } from "../lib/plan";
 import { Choice, Toggle } from "./Choice";
 import { ModePicker } from "./ModePicker";
 import { ReminderCard } from "./Reminder";
+import { About } from "./Footer";
 import { FeelDial } from "./Controls";
 import { PlaceSearch } from "./PlaceSearch";
 import { IosSteps, useInstall } from "./Install";
 import { StylePicker } from "./StylePicker";
 
-export type SectionKey = "reminder" | "feel" | "mode" | "style" | "place" | "sources" | "units" | "calendar" | "install" | "data";
+export type SectionKey = "reminder" | "feel" | "mode" | "style" | "place" | "sources" | "units" | "calendar" | "install" | "data" | "about";
 
 type GeoState = "granted" | "denied" | "prompt" | "unsupported";
 
@@ -275,6 +276,7 @@ export const Settings = ({
         {iosSteps && <IosSteps c={c} android={install.mode === "android"} onClose={() => setIosSteps(false)} />}
       </>
     ) },
+    about: { title: c.aboutTitle, body: <About c={c} /> },
     data: { title: c.dataTitle, body: (
       <>
         <Row title={c.clearData} hint={c.dataHint}>
@@ -292,7 +294,7 @@ export const Settings = ({
   const groups: { title: string; keys: (SectionKey | "how" | "rate")[] }[] = [
     { title: c.groupYou, keys: ["reminder", "feel", "mode", "style"] },
     { title: c.groupForecast, keys: ["place", "sources", "units"] },
-    { title: c.groupMore, keys: ["calendar", "install", "how", "rate", "data"] },
+    { title: c.groupMore, keys: ["calendar", "install", "how", "rate", "about", "data"] },
   ];
   const chevron = <TbChevronLeft aria-hidden className="shrink-0 text-ink/35 ltr:rotate-180" />;
 

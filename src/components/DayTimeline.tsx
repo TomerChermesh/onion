@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { TbArrowBarToDown, TbArrowBarUp, TbChevronDown, TbDroplet, TbUmbrella, TbWind } from "react-icons/tb";
+import { TbArrowBarToDown, TbArrowBarUp, TbDroplet, TbUmbrella, TbWind } from "react-icons/tb";
 import { MergedHour } from "../lib/aggregate";
 import { Copy, deg, windFmt } from "../lib/i18n";
 import { Feel, fmtHour, Unit } from "../lib/plan";
@@ -93,16 +93,24 @@ export const DayTimeline = ({
   const moments = rows
     .map((r) => ({ ...r, todo: r.actions.filter((a) => a.kind !== "same") }))
     .filter((r, i) => r.todo.some((a) => a.kind === "on" || a.kind === "off" || a.kind === "wet") || (i === 0 && r.todo.length > 0) || r.todo.some((a) => a.kind === "wind"));
+  // Two clearly labelled views, the one showing is the one selected
   const toggle = (
-    <button
-      type="button"
-      onClick={() => setAll((v) => !v)}
-      aria-expanded={all}
-      className="inline-flex min-h-[36px] shrink-0 items-center gap-1 whitespace-nowrap text-[15px] font-semibold text-ink/65 hover:text-ink"
-    >
-      {all ? c.fewerLink : c.allDayLink}
-      <TbChevronDown aria-hidden className={`transition-transform ${all ? "rotate-180" : ""}`} />
-    </button>
+    <div role="radiogroup" aria-label={c.dayTitle} className="inline-flex shrink-0 rounded-full bg-ink/[0.06] p-[3px]">
+      {[false, true].map((v) => (
+        <button
+          key={String(v)}
+          type="button"
+          role="radio"
+          aria-checked={all === v}
+          onClick={() => setAll(v)}
+          className={`min-h-[32px] whitespace-nowrap rounded-full px-3 text-[13px] font-semibold transition ${
+            all === v ? "bg-card text-ink shadow-[0_1px_3px_rgba(42,31,23,0.15)]" : "text-ink/55 hover:text-ink"
+          }`}
+        >
+          {v ? c.allDayLink : c.changesTab}
+        </button>
+      ))}
+    </div>
   );
 
   if (!all)
@@ -110,7 +118,7 @@ export const DayTimeline = ({
       <section aria-labelledby="day-title" className="pt-5">
         <div className="flex items-center justify-between gap-3">
           <h2 id="day-title" className="text-[17px] font-bold text-ink">
-            {c.changesTitle}
+            {c.dayTitle}
           </h2>
           {toggle}
         </div>
