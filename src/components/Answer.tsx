@@ -139,7 +139,7 @@ export const Answer = ({
               <button
                 type="button"
                 onClick={(e) => say(reasonFor(it.kind, it.label, outfit, c, unit, fmtHour), e.currentTarget, it.kind)}
-                aria-label={`${it.label}: ${reasonFor(it.kind, it.label, outfit, c, unit, fmtHour)}`}
+                aria-label={reasonFor(it.kind, it.label, outfit, c, unit, fmtHour)}
                 className="flex w-full flex-col items-center gap-1 rounded-2xl outline-none transition-transform focus-visible:ring-2 focus-visible:ring-copper active:scale-95"
               >
                 <span className="block w-full rounded-2xl bg-[#F6EEDF]/80 p-1">
