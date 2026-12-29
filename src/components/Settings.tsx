@@ -1,5 +1,13 @@
 import { useEffect, useState } from "react";
-import { TbCalendarEvent, TbCheck, TbCurrentLocation, TbLoader2, TbRefresh, TbTrashX } from "react-icons/tb";
+import { TbBell, TbCalendarEvent, TbCheck, TbChevronLeft, TbChevronRight, TbCurrentLocation, TbHanger, TbLoader2, TbRefresh, TbTemperature, TbTrashX } from "react-icons/tb";
+import { STYLE_COPY } from "../lib/styles";
+import { Mode } from "../lib/plan";
+import { MODE_ICONS } from "./ModePicker";
+
+const ModeIcon = ({ mode }: { mode: Mode }) => {
+  const Icon = MODE_ICONS[mode];
+  return <Icon aria-hidden />;
+};
 import { ALL_SOURCES, REGIONAL_SOURCES, SourceId } from "../../shared/types";
 import { Copy, SOURCE_LINKS, SOURCE_NAMES } from "../lib/i18n";
 import { Lang, Place, Saved, Unit } from "../lib/plan";
@@ -10,6 +18,8 @@ import { FeelDial } from "./Controls";
 import { PlaceSearch } from "./PlaceSearch";
 import { IosSteps, useInstall } from "./Install";
 import { StylePicker } from "./StylePicker";
+
+export type SectionKey = "reminder" | "feel" | "mode" | "style" | "place" | "sources" | "units" | "calendar" | "install" | "data";
 
 type GeoState = "granted" | "denied" | "prompt" | "unsupported";
 
@@ -23,12 +33,6 @@ const Row = ({ title, hint, children }: { title: string; hint?: string; children
   </div>
 );
 
-const Card = ({ title, children }: { title: string; children: React.ReactNode }) => (
-  <section className="rounded-3xl bg-card px-5 shadow-[0_1px_0_rgba(42,31,23,0.06),0_8px_24px_-16px_rgba(42,31,23,0.35)] sm:px-7">
-    <h2 className="pt-6 text-[1.3rem] font-bold tracking-tight text-ink">{title}</h2>
-    <div className="divide-y divide-ink/10">{children}</div>
-  </section>
-);
 
 export const Settings = ({
   saved,
@@ -43,6 +47,10 @@ export const Settings = ({
   onConnectCalendar,
   onDisconnectCalendar,
   onClear,
+  open,
+  onOpen,
+  onHow,
+  onRate,
 }: {
   saved: Saved;
   c: Copy;
@@ -56,6 +64,10 @@ export const Settings = ({
   onConnectCalendar: () => void;
   onDisconnectCalendar: () => void;
   onClear: () => void;
+  open: SectionKey | null;
+  onOpen: (k: SectionKey | null) => void;
+  onHow: () => void;
+  onRate: () => void;
 }) => {
   const [geo, setGeo] = useState<GeoState>("prompt");
   const install = useInstall();
@@ -79,64 +91,39 @@ export const Settings = ({
     };
   }, [busy]);
 
-  return (
-    <div className="mx-auto max-w-3xl space-y-5 py-8 sm:py-12">
-      <h1 className="text-[2.4rem] font-bold leading-none tracking-tight text-ink sm:text-[3rem]">{c.settingsTitle}</h1>
-
-      <Card title={`${c.unitsLabel} · ${c.langLabel}`}>
-        <Row title={c.unitsLabel}>
-          <Choice<Unit>
-            label={c.unitsLabel}
-            value={saved.unit}
-            onChange={(unit) => update({ unit })}
-            options={[
-              { value: "c", label: "°C", dir: "ltr" },
-              { value: "f", label: "°F", dir: "ltr" },
-            ]}
-          />
-        </Row>
-        <Row title={c.langLabel}>
-          <Choice<Lang>
-            label={c.langLabel}
-            value={saved.lang}
-            onChange={(lang) => update({ lang })}
-            options={[
-              { value: "he", label: "עב", lang: "he" },
-              { value: "en", label: "EN", lang: "en" },
-            ]}
-          />
-        </Row>
-      </Card>
-
-      <section id="style" className="scroll-mt-6 rounded-3xl bg-card px-5 shadow-[0_1px_0_rgba(42,31,23,0.06),0_8px_24px_-16px_rgba(42,31,23,0.35)] sm:px-7">
-        <h2 className="pt-6 text-[1.3rem] font-bold tracking-tight text-ink">{c.styleTitle}</h2>
-        <p className="mt-0.5 text-[15px] leading-snug text-ink/60">{c.styleHint}</p>
-        <StylePicker value={saved.style} lang={saved.lang} label={c.styleTitle} onChange={(style) => update({ style })} />
-      </section>
-
-      <Card title={c.feelTitle}>
+  const r = saved.reminder;
+  const dayShort = (i: number) =>
+    new Intl.DateTimeFormat(saved.lang === "he" ? "he-IL" : "en-US", { weekday: "short" }).format(new Date(2024, 0, 7 + i)).replace("יום ", "");
+  const reminderValue = !r.on ? c.off : r.days.length === 7 ? r.at : `${c.and(r.days.map(dayShort))} · ${r.at}`;
+  const activeSources = available.filter((id) => !saved.sourcesOff.includes(id)).length;
+  const sections: Record<SectionKey, { title: string; value?: string; icon?: React.ReactNode; tint?: string; body: React.ReactNode }> = {
+    reminder: { title: c.reminderTitle, value: reminderValue, icon: <TbBell aria-hidden />, tint: "bg-[#F7E0C8] text-[#A8611F]", body: (
+        <ReminderCard saved={saved} update={update} vapidKey={vapidKey} c={c} />
+    ) },
+    feel: { title: c.feelTitle, value: c.feel[saved.feel], icon: <TbTemperature aria-hidden />, tint: "bg-[#DCE8F4] text-[#2C4F73]", body: (
         <div className="pb-6">
           <p className="mt-0.5 text-[15px] leading-snug text-ink/60">{c.feelHint}</p>
           <div className="mt-4">
             <FeelDial value={saved.feel} onChange={(f) => update({ feel: f })} c={c} unit={saved.unit} />
           </div>
         </div>
-      </Card>
-
-      <Card title={c.reminderTitle}>
-        <ReminderCard saved={saved} update={update} vapidKey={vapidKey} c={c} />
-      </Card>
-
-      <Card title={c.modeTitle}>
+    ) },
+    mode: { title: c.modeTitle, value: c.modeNames[saved.mode], icon: <ModeIcon mode={saved.mode} />, tint: "bg-ink/[0.07] text-ink/75", body: (
         <div className="pb-6">
           <p className="mt-0.5 text-[15px] leading-snug text-ink/60">{c.modeHint}</p>
           <div className="mt-4">
             <ModePicker value={saved.mode} onChange={(m) => update({ mode: m })} c={c} />
           </div>
         </div>
-      </Card>
-
-      <Card title={c.locationTitle}>
+    ) },
+    style: { title: c.styleTitle, value: STYLE_COPY[saved.lang][saved.style].name, icon: <TbHanger aria-hidden />, tint: "bg-[#E3EDDA] text-sprout", body: (
+      <>
+        <p className="mt-0.5 text-[15px] leading-snug text-ink/60">{c.styleHint}</p>
+        <StylePicker value={saved.style} lang={saved.lang} label={c.styleTitle} onChange={(style) => update({ style })} />
+      </>
+    ) },
+    place: { title: c.locationTitle, value: saved.home?.name, body: (
+      <>
         <div className="py-5">
           <div className="text-[17px] font-medium text-ink">{c.homeLabel}</div>
           <p className="mt-0.5 text-[15px] text-ink/60">{c.homeHint}</p>
@@ -161,10 +148,10 @@ export const Settings = ({
         <Row title={c.localClimate} hint={c.localClimateHint}>
           <Toggle label={c.localClimate} checked={saved.localClimate} onChange={(localClimate) => update({ localClimate })} />
         </Row>
-      </Card>
-
-      <section id="sources" className="scroll-mt-6 rounded-3xl bg-card px-5 shadow-[0_1px_0_rgba(42,31,23,0.06),0_8px_24px_-16px_rgba(42,31,23,0.35)] sm:px-7">
-        <h2 className="pt-6 text-[1.3rem] font-bold tracking-tight text-ink">{c.sourcesTitle}</h2>
+      </>
+    ) },
+    sources: { title: c.sourcesTitle, value: c.activeCount(activeSources), body: (
+      <>
         <p className="mt-0.5 text-[15px] leading-snug text-ink/60">{c.sourcesHint}</p>
         <div className="divide-y divide-ink/10">
           {ALL_SOURCES.filter((id) => available.includes(id)).map((id) => {
@@ -200,9 +187,36 @@ export const Settings = ({
           })}
         </div>
         <div className="pb-2" />
-      </section>
-
-      <Card title={c.calTitle}>
+      </>
+    ) },
+    units: { title: `${c.unitsLabel} · ${c.langLabel}`, value: `${saved.unit === "c" ? "°C" : "°F"} · ${saved.lang === "he" ? "עברית" : "English"}`, body: (
+      <>
+        <Row title={c.unitsLabel}>
+          <Choice<Unit>
+            label={c.unitsLabel}
+            value={saved.unit}
+            onChange={(unit) => update({ unit })}
+            options={[
+              { value: "c", label: "°C", dir: "ltr" },
+              { value: "f", label: "°F", dir: "ltr" },
+            ]}
+          />
+        </Row>
+        <Row title={c.langLabel}>
+          <Choice<Lang>
+            label={c.langLabel}
+            value={saved.lang}
+            onChange={(lang) => update({ lang })}
+            options={[
+              { value: "he", label: "עב", lang: "he" },
+              { value: "en", label: "EN", lang: "en" },
+            ]}
+          />
+        </Row>
+      </>
+    ) },
+    calendar: { title: c.calTitle, value: saved.calendarLinked ? c.calConnected : undefined, body: (
+      <>
         <Row title={saved.calendarLinked ? c.calConnected : c.calNotConnected} hint={calendarReady ? c.calHow : c.calNotSet}>
           <div className="flex flex-wrap gap-2">
             {saved.calendarLinked ? (
@@ -233,9 +247,10 @@ export const Settings = ({
             )}
           </div>
         </Row>
-      </Card>
-
-      <Card title={c.installTitle}>
+      </>
+    ) },
+    install: { title: c.installTitle, value: install.mode === "installed" ? c.installedShort : undefined, body: (
+      <>
         {install.mode === "installed" ? (
           <Row title={c.installedTitle} hint={c.installedHint}>
             <span className="grid h-9 w-9 place-items-center rounded-full bg-sprout text-card">
@@ -258,9 +273,10 @@ export const Settings = ({
           </Row>
         )}
         {iosSteps && <IosSteps c={c} android={install.mode === "android"} onClose={() => setIosSteps(false)} />}
-      </Card>
-
-      <Card title={c.dataTitle}>
+      </>
+    ) },
+    data: { title: c.dataTitle, body: (
+      <>
         <Row title={c.clearData} hint={c.dataHint}>
           <button
             type="button"
@@ -270,7 +286,65 @@ export const Settings = ({
             <TbTrashX aria-hidden /> {c.clearData}
           </button>
         </Row>
-      </Card>
+      </>
+    ) },
+  };
+  const groups: { title: string; keys: (SectionKey | "how" | "rate")[] }[] = [
+    { title: c.groupYou, keys: ["reminder", "feel", "mode", "style"] },
+    { title: c.groupForecast, keys: ["place", "sources", "units"] },
+    { title: c.groupMore, keys: ["calendar", "install", "how", "rate", "data"] },
+  ];
+  const chevron = <TbChevronLeft aria-hidden className="shrink-0 text-ink/35 ltr:rotate-180" />;
+
+  if (open) {
+    const sec = sections[open];
+    return (
+      <div className="mx-auto max-w-2xl pb-8 pt-4 sm:pt-8">
+        <button
+          type="button"
+          onClick={() => onOpen(null)}
+          className="-ms-2 inline-flex min-h-[44px] items-center gap-1 rounded-full px-2 text-[16px] font-medium text-ink/70 hover:text-ink"
+        >
+          <TbChevronRight aria-hidden className="ltr:rotate-180" /> {c.settingsTitle}
+        </button>
+        <h1 className="mt-1 text-[1.9rem] font-bold leading-tight tracking-tight text-ink">{sec.title}</h1>
+        <div className="mt-4 rounded-3xl bg-card px-5 shadow-[0_1px_0_rgba(42,31,23,0.06)] sm:px-6">
+          <div className="divide-y divide-ink/10 pt-4">{sec.body}</div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-2xl pb-8 pt-4 sm:pt-8">
+      <h1 className="text-[1.9rem] font-bold leading-tight tracking-tight text-ink">{c.settingsTitle}</h1>
+      {groups.map((g) => (
+        <section key={g.title} className="mt-5">
+          <h2 className="mb-1.5 px-1.5 text-[13px] font-semibold text-ink/60">{g.title}</h2>
+          <ul className="overflow-hidden rounded-[20px] bg-card shadow-[0_1px_0_rgba(42,31,23,0.06)]">
+            {g.keys.map((k, i) => {
+              const sec = k === "how" ? { title: c.tabs.how } : k === "rate" ? { title: c.rateOnion } : sections[k];
+              const icon = "icon" in sec ? sec.icon : undefined;
+              const value = "value" in sec ? sec.value : undefined;
+              const tint = "tint" in sec ? sec.tint : undefined;
+              return (
+                <li key={k} className={i ? "border-t border-ink/[0.07]" : ""}>
+                  <button
+                    type="button"
+                    onClick={() => (k === "how" ? onHow() : k === "rate" ? onRate() : onOpen(k))}
+                    className="flex min-h-[54px] w-full items-center gap-3 px-4 text-start transition hover:bg-ink/[0.03] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-copper"
+                  >
+                    {icon && <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-[10px] text-[17px] ${tint}`}>{icon}</span>}
+                    <span className="min-w-0 flex-1 text-[16px] font-medium text-ink">{sec.title}</span>
+                    {value && <span className="max-w-[45%] truncate text-[15px] text-ink/55">{value}</span>}
+                    {chevron}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
     </div>
   );
 };

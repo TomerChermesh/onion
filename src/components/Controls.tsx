@@ -40,7 +40,7 @@ export const DayStrip = ({ value, onChange, c, lang }: { value: Day; onChange: (
         else return;
         e.preventDefault();
       }}
-      className="grid w-full max-w-[34rem] grid-cols-7 gap-1.5 sm:gap-2"
+      className="grid w-full grid-cols-7 gap-1.5 sm:gap-2"
     >
       {days.map((d) => {
         const date = dayStart(d);
@@ -55,14 +55,14 @@ export const DayStrip = ({ value, onChange, c, lang }: { value: Day; onChange: (
             aria-label={dayTitle(d, lang, c)}
             tabIndex={on ? 0 : -1}
             onClick={() => onChange(d)}
-            className={`flex min-w-0 flex-col items-center rounded-2xl py-2 leading-none transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper ${
+            className={`flex min-w-0 flex-col items-center rounded-[14px] py-1.5 leading-none transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper ${
               on ? "bg-ink text-paper shadow-md" : "bg-card text-ink shadow-[0_1px_0_rgba(42,31,23,0.06)] hover:bg-white"
             }`}
           >
             <span className={`text-[10px] font-semibold uppercase tracking-wide sm:text-[11px] ${on ? "text-paper/70" : "text-ink/50"}`}>
               {month.format(date)}
             </span>
-            <span className="my-1 text-[20px] font-bold tabular-nums sm:text-[22px]">{date.getDate()}</span>
+            <span className="my-0.5 text-[18px] font-bold tabular-nums sm:text-[20px]">{date.getDate()}</span>
             <span className={`truncate text-[11px] font-medium sm:text-[12px] ${on ? "text-paper/85" : d === 0 ? "text-copper" : "text-ink/60"}`}>
               {d === 0 ? c.todayShort : weekday.format(date)}
             </span>

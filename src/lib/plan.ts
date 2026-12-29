@@ -33,6 +33,16 @@ export interface Stop {
   mode?: Mode;
 }
 
+export interface TripRec {
+  id: string;
+  place: Place | null;
+  start: string | null;
+  end: string | null;
+  checked: string[];
+  /** The packing list as last worked out, kept for when the forecast no longer covers the dates */
+  pack?: import("./packing").PackItem[];
+}
+
 export interface Saved {
   /** Older saves kept one plan for every day; read once to seed the weekly routine */
   stops?: Stop[];
@@ -57,8 +67,10 @@ export interface Saved {
   sourcesOff: import("../../shared/types").SourceId[];
   /** How you usually get around */
   mode: Mode;
-  /** The trip screen: where and which dates (YYYY-MM-DD), and what's already packed */
-  trip: { place: Place | null; start: string | null; end: string | null; checked: string[] };
+  /** Older saves had one trip; read once into trips */
+  trip?: { place: Place | null; start: string | null; end: string | null; checked: string[] };
+  /** Saved trips: where, which dates (YYYY-MM-DD), what's packed, and the last list worked out */
+  trips: TripRec[];
   /** Morning reminder settings on this device */
   reminder: import("./reminder").ReminderSettings;
 }
@@ -76,7 +88,7 @@ export const freshSaved = (): Saved => {
   // Fahrenheit for the few places that still use it
   const unit: Unit = /^en-(US|LR|MM)|-(BS|BZ|KY|PW)$/i.test(navigator.language ?? "") ? "f" : "c";
   // No made-up starting place: Onion waits for a location or a search
-  return { week: [[], [], [], [], [], [], []], dated: {}, feel: "normal", lang, unit, home: null, autoLocate: false, calendarLinked: false, localClimate: true, style: "casual", sourcesOff: [], mode: "walk", trip: { place: null, start: null, end: null, checked: [] }, reminder: { on: false, days: [0, 1, 2, 3, 4, 5, 6], at: "07:00", weekendAt: "09:00" } };
+  return { week: [[], [], [], [], [], [], []], dated: {}, feel: "normal", lang, unit, home: null, autoLocate: false, calendarLinked: false, localClimate: true, style: "casual", sourcesOff: [], mode: "walk", trips: [], reminder: { on: false, days: [0, 1, 2, 3, 4, 5, 6], at: "07:00", weekendAt: "09:00" } };
 };
 
 export const loadSaved = (): Saved => {
@@ -97,6 +109,12 @@ export const loadSaved = (): Saved => {
           ...fresh,
           ...s,
           stops: undefined,
+          trip: undefined,
+          trips: Array.isArray(s.trips)
+            ? s.trips
+            : s.trip?.place
+              ? [{ id: Math.random().toString(36).slice(2, 10), ...s.trip }]
+              : [],
           week,
           dated,
           sourcesOff: Array.isArray(s.sourcesOff) ? s.sourcesOff : [],

@@ -1,4 +1,5 @@
-import { TbDroplet, TbUmbrella, TbWind } from "react-icons/tb";
+import { useState } from "react";
+import { TbArrowBarToDown, TbArrowBarUp, TbChevronDown, TbDroplet, TbUmbrella, TbWind } from "react-icons/tb";
 import { MergedHour } from "../lib/aggregate";
 import { Copy, deg, windFmt } from "../lib/i18n";
 import { Feel, fmtHour, Unit } from "../lib/plan";
@@ -45,6 +46,7 @@ export const DayTimeline = ({
   c: Copy;
   names: Namer;
 }) => {
+  const [all, setAll] = useState(false);
   const segments = segmentsOf(stops);
   if (segments.length < 2) return null;
 
@@ -87,12 +89,66 @@ export const DayTimeline = ({
     return { seg, actions, outfitNow, min: Math.min(...feels), max: Math.max(...feels), sky };
   });
 
+  // By default only the moments when something changes: one short row each
+  const moments = rows
+    .map((r) => ({ ...r, todo: r.actions.filter((a) => a.kind !== "same") }))
+    .filter((r, i) => r.todo.some((a) => a.kind === "on" || a.kind === "off" || a.kind === "wet") || (i === 0 && r.todo.length > 0) || r.todo.some((a) => a.kind === "wind"));
+  const toggle = (
+    <button
+      type="button"
+      onClick={() => setAll((v) => !v)}
+      aria-expanded={all}
+      className="inline-flex min-h-[36px] shrink-0 items-center gap-1 whitespace-nowrap text-[15px] font-semibold text-ink/65 hover:text-ink"
+    >
+      {all ? c.fewerLink : c.allDayLink}
+      <TbChevronDown aria-hidden className={`transition-transform ${all ? "rotate-180" : ""}`} />
+    </button>
+  );
+
+  if (!all)
+    return (
+      <section aria-labelledby="day-title" className="pt-5">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="day-title" className="text-[17px] font-bold text-ink">
+            {c.changesTitle}
+          </h2>
+          {toggle}
+        </div>
+        {moments.length ? (
+          <ol className="mt-2 space-y-2">
+            {moments.slice(0, 4).map(({ seg, todo }) => {
+              const main = todo.find((a) => a.kind === "wet") ?? todo.find((a) => a.kind === "on" || a.kind === "off") ?? todo[0];
+              const Icon = main.kind === "wet" ? TbUmbrella : main.kind === "rain" ? TbDroplet : main.kind === "wind" ? TbWind : main.kind === "on" ? TbArrowBarToDown : TbArrowBarUp;
+              const tone =
+                main.kind === "wet" ? "bg-[#EAD3DC] text-redonion" : main.kind === "on" || main.kind === "rain" ? "bg-[#DCE8F4] text-[#2C5A86]" : main.kind === "off" ? "bg-[#F7E0C8] text-[#8A4A16]" : "bg-ink/[0.07] text-ink/70";
+              return (
+                <li key={`${seg.stop}-${seg.hours[0].t}`} className="flex min-h-[52px] items-center gap-3 rounded-2xl bg-card px-3.5 py-2 shadow-[0_1px_0_rgba(42,31,23,0.06)]">
+                  <span className="w-[3.1rem] shrink-0 text-[15px] font-bold tabular-nums text-ink" dir="ltr">
+                    {seg.ex.at ?? fmtHour(seg.hours[0].t)}
+                  </span>
+                  <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-[10px] text-[16px] ${tone}`}>
+                    <Icon aria-hidden />
+                  </span>
+                  <span className="min-w-0 text-[15px] leading-snug text-ink/85">{todo.map((a) => a.text).join(" · ")}</span>
+                </li>
+              );
+            })}
+          </ol>
+        ) : (
+          <p className="mt-2 rounded-2xl bg-card px-4 py-3 text-[15px] text-ink/70">{c.sameAllDay}</p>
+        )}
+      </section>
+    );
+
   return (
-    <section aria-labelledby="day-title" className="pb-12">
-      <h2 id="day-title" className="text-[1.75rem] font-bold tracking-tight text-ink">
-        {c.dayTitle}
-      </h2>
-      <ol className="relative mt-5 space-y-0 ps-6 before:absolute before:bottom-3 before:start-[7px] before:top-3 before:w-0.5 before:rounded-full before:bg-ink/10">
+    <section aria-labelledby="day-title" className="pb-4 pt-5">
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="day-title" className="text-[17px] font-bold text-ink">
+          {c.dayTitle}
+        </h2>
+        {toggle}
+      </div>
+      <ol className="relative mt-3 space-y-0 ps-6 before:absolute before:bottom-3 before:start-[7px] before:top-3 before:w-0.5 before:rounded-full before:bg-ink/10">
         {rows.map(({ seg, actions, outfitNow, min, max, sky }) => (
           <li key={`${seg.stop}-${seg.hours[0].t}`} className="relative pb-5 last:pb-0">
             <span

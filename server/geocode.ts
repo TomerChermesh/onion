@@ -57,7 +57,7 @@ export const handleReverse = async (url: URL, env: Env): Promise<Response> => {
   const language = lang(url.searchParams.get("lang"));
   const rlat = round(lat, 2);
   const rlon = round(lon, 2);
-  const place = await cached(`rev:${language}:${rlat},${rlon}`, 60 * 60 * 24 * 7, async () => {
+  const place = await cached(`rev2:${language}:${rlat},${rlon}`, 60 * 60 * 24 * 7, async () => {
     const params = new URLSearchParams({
       lat: String(rlat),
       lon: String(rlon),
@@ -67,7 +67,10 @@ export const handleReverse = async (url: URL, env: Env): Promise<Response> => {
     });
     const data = await getJson<NominatimPlace & { address?: Record<string, string> }>(`${BASE}/reverse?${params}`);
     const a = data.address ?? {};
-    const name = a.suburb || a.neighbourhood || a.city || a.town || a.village || toPlace(data).name;
+    // A house number or postcode is no name for a place, so skip any part that's only digits
+    const words = data.display_name.split(",").map((s) => s.trim()).filter((s) => s && !/^[\d\s-]+$/.test(s));
+    const name =
+      a.suburb || a.neighbourhood || a.city || a.town || a.village || a.municipality || a.road || data.name || words[0] || "";
     return { name, detail: a.city || a.town || a.country || "", lat: rlat, lon: rlon } satisfies GeoPlace;
   });
   return Response.json({ place });
