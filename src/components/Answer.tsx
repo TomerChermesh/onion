@@ -72,7 +72,9 @@ export const Answer = ({
     ...outfit.extras.map((e) => ({ kind: e as string, label: cap(c.extra[e]) })),
   ];
 
-  const cols = items.length <= 4 ? items.length : Math.ceil(items.length / 2);
+  // One more cell for the style button
+  const cells = items.length + 1;
+  const cols = cells <= 7 ? cells : Math.ceil(cells / 2);
 
   // The weather chips: tap one and the onion gives the detail
   const where = (stop: string) => (places > 1 ? ` · ${stop}` : "");
@@ -119,26 +121,14 @@ export const Answer = ({
             "repeating-linear-gradient(0deg, rgba(255,255,255,0.18) 0 1px, transparent 1px 4px), repeating-linear-gradient(90deg, rgba(42,31,23,0.05) 0 1px, transparent 1px 5px)",
         }}
       />
-      <div className="relative px-4 pt-4 sm:px-6 sm:pt-6">
-        <div className="flex items-center justify-between gap-3">
-          <p className="min-w-0 truncate text-[14px] font-semibold text-[#8A4A16]">{dayTitle}</p>
-          <button
-            type="button"
-            onClick={onChangeStyle}
-            aria-label={`${styleName} · ${c.changeStyle}`}
-            className="inline-flex min-h-[32px] shrink-0 items-center gap-1.5 rounded-full bg-card/90 px-2.5 text-[13px] font-medium text-ink/70 shadow-sm transition hover:bg-card hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-copper"
-          >
-            <TbHanger aria-hidden className="text-[16px]" />
-            {styleName}
-          </button>
-        </div>
-        <h1 className="mt-1.5 text-balance text-[1.45rem] font-bold leading-[1.18] tracking-tight text-ink sm:text-[2rem]">{headline}</h1>
-        <p className="mt-1 text-[15px] leading-snug text-ink/70">{subline}</p>
+      <div className="relative px-4 pt-3.5 sm:px-6 sm:pt-6">
+        <h1 className="text-balance text-[1.35rem] font-bold leading-[1.18] tracking-tight text-ink sm:text-[2rem]">{headline}</h1>
+        <p className="mt-0.5 text-[14px] leading-snug text-ink/70">{subline}</p>
 
         <ul
-          className="mx-auto mt-3 grid max-w-[calc(var(--c)*84px)] gap-x-2 gap-y-2.5 [grid-template-columns:repeat(var(--c),minmax(0,1fr))] sm:mx-0 sm:max-w-[calc(var(--n)*104px)] sm:gap-x-3 sm:[grid-template-columns:repeat(var(--n),minmax(0,1fr))]"
-          // On a phone up to four in a row, else two even rows; on wider screens all in one row
-          style={{ "--c": cols, "--n": items.length } as React.CSSProperties}
+          className="mt-3 grid max-w-[calc(var(--c)*64px)] gap-1.5 [grid-template-columns:repeat(var(--c),minmax(0,1fr))] sm:max-w-[calc(var(--n)*96px)] sm:gap-3 sm:[grid-template-columns:repeat(var(--n),minmax(0,1fr))]"
+          // Small tiles in one row (two even rows past seven); the names are in the lines above and the onion says them on a tap
+          style={{ "--c": cols, "--n": cells } as React.CSSProperties}
         >
           {items.map((it, i) => (
             <li key={`${style}-${it.kind}`}>
@@ -146,25 +136,36 @@ export const Answer = ({
                 type="button"
                 onClick={(e) => say(reasonFor(it.kind, it.label, outfit, c, unit, fmtHour), e.currentTarget, it.kind)}
                 aria-label={reasonFor(it.kind, it.label, outfit, c, unit, fmtHour)}
-                className="flex w-full flex-col items-center gap-1 rounded-2xl outline-none transition-transform focus-visible:ring-2 focus-visible:ring-copper active:scale-95"
+                title={it.label}
+                className="block w-full rounded-[14px] outline-none transition-transform focus-visible:ring-2 focus-visible:ring-copper active:scale-95"
               >
-                <span className="block w-full rounded-[14px] bg-[#F6EEDF]/80 p-0.5">
+                <span className="block w-full rounded-[14px] bg-[#F6EEDF]/80 p-[3px]">
                   <span key={taps[it.kind] ?? 0} className={`block ${taps[it.kind] ? "wiggle" : ""}`}>
                     <svg viewBox="0 0 100 100" aria-hidden="true" className={`block w-full ${taps[it.kind] ? "" : "drop-in"}`} style={{ animationDelay: `${i * 60}ms` }}>
                       <g filter="url(#lift)">{itemArt(it.kind, style, `ans-${style}-${it.kind}`)}</g>
                     </svg>
                   </span>
                 </span>
-                <span className="w-full text-balance text-center text-[12px] leading-[1.15] text-ink/75">{it.label}</span>
               </button>
             </li>
           ))}
+          <li>
+            <button
+              type="button"
+              onClick={onChangeStyle}
+              aria-label={`${styleName} · ${c.changeStyle}`}
+              title={`${styleName} · ${c.changeStyle}`}
+              className="grid aspect-square w-full place-items-center rounded-[14px] border-[1.5px] border-dashed border-ink/20 text-[20px] text-ink/50 transition hover:border-ink/40 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-copper"
+            >
+              <TbHanger aria-hidden />
+            </button>
+          </li>
         </ul>
       </div>
 
       {/* The onion's corner: it peeks up here and talks in place of the chips */}
-      <div className="relative mt-3 flex min-h-[72px] items-end ps-[76px] pe-3 pb-4 sm:ps-[96px] sm:pe-6">
-        <Peeker className="absolute -bottom-1.5 start-2.5 w-[66px] sm:w-[80px]" lookAt={lookAt} />
+      <div className="relative mt-2 flex min-h-[64px] items-end ps-[70px] pe-3 pb-3.5 sm:ps-[96px] sm:pe-6">
+        <Peeker className="absolute -bottom-1.5 start-2 w-[60px] sm:w-[80px]" lookAt={lookAt} />
         {said ? (
           <p
             key={said.key}

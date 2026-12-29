@@ -14,6 +14,7 @@ import { AppConfig, ForecastResponse, SourceId } from "../shared/types";
 import { DayStrip, dayTitle } from "./components/Controls";
 import { Routine } from "./components/Routine";
 import { Answer } from "./components/Answer";
+import { Now } from "./components/Now";
 import type { SectionKey } from "./components/Settings";
 import { Trip } from "./components/Trip";
 import { DayTimeline } from "./components/DayTimeline";
@@ -198,6 +199,17 @@ export const App = () => {
       : null;
 
   const outfit = useMemo(() => recommend(withHours, feel, climate), [withHours, feel, climate]);
+  // The place the forecast at the top is for: where you are now today (else your first stop)
+  const nowHours = useMemo(() => {
+    const list = sortStops(stops);
+    if (!list.length) return null;
+    const now = new Date();
+    const mins = now.getHours() * 60 + now.getMinutes();
+    const toMin = (x: string) => Number(x.slice(0, 2)) * 60 + Number(x.slice(3, 5));
+    const here = (day === 0 && list.find((s) => toMin(s.from) <= mins && mins < toMin(s.to))) || list[0];
+    const hours = merged.get(pointKey(here));
+    return hours?.length ? { hours, place: here.name } : null;
+  }, [stops, merged, day]);
 
   const notes = useMemo(() => {
     const list: string[] = [];
@@ -369,14 +381,19 @@ export const App = () => {
       style={{ backgroundColor: tab === "settings" ? "#F2EDE3" : tint }}
     >
       <GarmentDefs />
-      <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 pt-5 sm:px-8 sm:pt-7">
+      <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 pt-3 sm:px-8 sm:pt-7">
         <button
           type="button"
           onClick={() => go("outfit")}
           className="flex items-center gap-4 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-copper"
           aria-label="Onion"
         >
-          <Logo />
+          <span className="md:hidden">
+            <Logo compact />
+          </span>
+          <span className="hidden md:inline">
+            <Logo />
+          </span>
           <span className="hidden text-[15px] text-ink/60 xl:inline">{c.tagline}</span>
         </button>
         <nav aria-label="Onion" className="hidden rounded-full bg-ink/[0.06] p-1 md:flex">
@@ -404,9 +421,15 @@ export const App = () => {
 
         {tab === "outfit" && !needsPlace && (
           <div className="mx-auto max-w-xl pb-6 md:max-w-2xl">
-            <div className="mt-3 sm:mt-6">
+            <div className="mt-2.5 sm:mt-6">
               <DayStrip value={day} onChange={setDay} c={c} lang={lang} />
             </div>
+
+            {nowHours && (
+              <div className="pt-3">
+                <Now day={day} hours={nowHours.hours} place={nowHours.place} unit={unit} c={c} lang={lang} />
+              </div>
+            )}
 
             <section className="pt-3" aria-live="polite">
               {load.status === "error" && !outfit && (
@@ -596,7 +619,10 @@ export const App = () => {
         )}
       </main>
 
-      <Footer c={c} />
+      {/* On a phone the footer lives in Settings only, so the other screens fit without scrolling */}
+      <div className={tab === "settings" ? "" : "hidden md:block"}>
+        <Footer c={c} />
+      </div>
 
       {/* Phone tab bar: floats clear of the screen edges and the home indicator, within thumb reach */}
       <nav

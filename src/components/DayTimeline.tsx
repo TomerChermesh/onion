@@ -115,7 +115,7 @@ export const DayTimeline = ({
 
   if (!all)
     return (
-      <section aria-labelledby="day-title" className="pt-5">
+      <section aria-labelledby="day-title" className="pt-4">
         <div className="flex items-center justify-between gap-3">
           <h2 id="day-title" className="text-[17px] font-bold text-ink">
             {c.dayTitle}
@@ -123,21 +123,27 @@ export const DayTimeline = ({
           {toggle}
         </div>
         {moments.length ? (
-          <ol className="mt-2 space-y-2">
-            {moments.slice(0, 4).map(({ seg, todo }) => {
+          <ol className="mt-2 space-y-1.5">
+            {moments.slice(0, 3).map(({ seg, todo }) => {
               const main = todo.find((a) => a.kind === "wet") ?? todo.find((a) => a.kind === "on" || a.kind === "off") ?? todo[0];
               const Icon = main.kind === "wet" ? TbUmbrella : main.kind === "rain" ? TbDroplet : main.kind === "wind" ? TbWind : main.kind === "on" ? TbArrowBarToDown : TbArrowBarUp;
               const tone =
                 main.kind === "wet" ? "bg-[#EAD3DC] text-redonion" : main.kind === "on" || main.kind === "rain" ? "bg-[#DCE8F4] text-[#2C5A86]" : main.kind === "off" ? "bg-[#F7E0C8] text-[#8A4A16]" : "bg-ink/[0.07] text-ink/70";
               return (
-                <li key={`${seg.stop}-${seg.hours[0].t}`} className="flex min-h-[52px] items-center gap-3 rounded-2xl bg-card px-3.5 py-2 shadow-[0_1px_0_rgba(42,31,23,0.06)]">
+                <li key={`${seg.stop}-${seg.hours[0].t}`} className="flex min-h-[46px] items-center gap-3 rounded-2xl bg-card px-3.5 py-1.5 shadow-[0_1px_0_rgba(42,31,23,0.06)]">
                   <span className="w-[3.1rem] shrink-0 text-[15px] font-bold tabular-nums text-ink" dir="ltr">
                     {seg.ex.at ?? fmtHour(seg.hours[0].t)}
                   </span>
                   <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-[10px] text-[16px] ${tone}`}>
                     <Icon aria-hidden />
                   </span>
-                  <span className="min-w-0 text-[15px] leading-snug text-ink/85">{todo.map((a) => a.text).join(" · ")}</span>
+                  {/* The change itself, then at most one weather note in grey */}
+                  <span className="min-w-0 text-[15px] leading-snug text-ink/85">
+                    {main.text}
+                    {todo.find((a) => a !== main && (a.kind === "rain" || a.kind === "wind")) && (
+                      <span className="text-ink/50"> · {todo.find((a) => a !== main && (a.kind === "rain" || a.kind === "wind"))!.text}</span>
+                    )}
+                  </span>
                 </li>
               );
             })}
