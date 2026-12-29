@@ -37,60 +37,44 @@ export const Routine = ({
   const dateShort = new Intl.DateTimeFormat(lang === "he" ? "he-IL" : "en-US", { day: "numeric", month: "short" }).format(d);
   const [copying, setCopying] = useState(false);
   const [picked, setPicked] = useState<number[]>([]);
-  const options: { value: Scope; label: string }[] = [
-    { value: "week", label: c.scopeWeek(weekdayName(wd, lang, "long")) },
-    { value: "date", label: c.scopeDate(dateShort) },
-  ];
 
+  const link = "inline-flex min-h-[32px] items-center gap-1 font-semibold text-ink underline decoration-ink/25 underline-offset-4 hover:decoration-ink";
   return (
-    <div className="mt-5">
-      <div role="radiogroup" aria-label={c.scopeLabel} className="inline-flex max-w-full rounded-full bg-ink/[0.06] p-1">
-        {options.map((o) => {
-          const on = o.value === scope;
-          return (
-            <button
-              key={o.value}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              onClick={() => onScope(o.value)}
-              className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 text-[15px] font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-copper ${
-                on ? "bg-card text-ink shadow-[0_2px_6px_rgba(42,31,23,0.18)]" : "text-ink/55 hover:text-ink"
-              }`}
-            >
-              {o.value === "week" && <TbCalendarRepeat aria-hidden />}
-              {o.label}
-            </button>
-          );
-        })}
-      </div>
-      <p className="mt-2 text-[15px] leading-snug text-ink/60">
-        {scope === "week" ? c.routineHint(weekdayName(wd, lang, "long")) : c.oneOffHint}
-      </p>
-
-      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-[15px]">
-        {hasOneOff && (
-          <span className="inline-flex flex-wrap items-center gap-x-2 text-ink/70">
-            {scope === "week" && c.hasOneOff(dateShort)}
-            <button
-              type="button"
-              onClick={onBackToRoutine}
-              className="inline-flex items-center gap-1 font-semibold text-ink underline decoration-ink/25 underline-offset-4 hover:decoration-ink"
-            >
-              <TbRotate aria-hidden /> {c.backToRoutine}
-            </button>
-          </span>
-        )}
-        {scope === "week" && !copying && (
-          <button
-            type="button"
-            onClick={() => setCopying(true)}
-            className="inline-flex items-center gap-1 font-semibold text-ink underline decoration-ink/25 underline-offset-4 hover:decoration-ink"
-          >
-            <TbCopy aria-hidden /> {c.copyTo}
+    <div className="mt-2.5">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[14px] text-ink/65">
+        <TbCalendarRepeat aria-hidden className="shrink-0" />
+        <span>{scope === "week" ? c.routineOf(weekdayName(wd, lang, "long")) : c.oneOffFor(dateShort)}</span>
+        <span aria-hidden className="text-ink/30">·</span>
+        {scope === "week" ? (
+          <button type="button" onClick={() => onScope("date")} className={link}>
+            {c.justThisDate(dateShort)}
+          </button>
+        ) : hasOneOff ? (
+          <button type="button" onClick={onBackToRoutine} className={link}>
+            <TbRotate aria-hidden /> {c.backToRoutine}
+          </button>
+        ) : (
+          <button type="button" onClick={() => onScope("week")} className={link}>
+            {c.editRoutine}
           </button>
         )}
+        {scope === "week" && !copying && (
+          <>
+            <span aria-hidden className="text-ink/30">·</span>
+            <button type="button" onClick={() => setCopying(true)} className={link}>
+              <TbCopy aria-hidden /> {c.copyTo}
+            </button>
+          </>
+        )}
       </div>
+      {scope === "week" && hasOneOff && (
+        <p className="mt-1 text-[13px] text-ink/55">
+          {c.hasOneOff(dateShort)}{" "}
+          <button type="button" onClick={() => onScope("date")} className="font-semibold text-ink underline decoration-ink/25 underline-offset-4">
+            {c.showIt}
+          </button>
+        </p>
+      )}
 
       {scope === "week" && copying && (
         <div className="mt-3 rounded-2xl bg-card p-4 shadow-[0_1px_0_rgba(42,31,23,0.06)]">

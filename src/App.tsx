@@ -2,11 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   TbCalendarEvent,
   TbCurrentLocation,
-  TbInfoCircle,
   TbLoader2,
   TbPlus,
   TbRefresh,
   TbLuggage,
+  TbChevronRight,
   TbRoute,
   TbSettings,
   TbShirt,
@@ -14,6 +14,8 @@ import {
 import { AppConfig, ForecastResponse, SourceId } from "../shared/types";
 import { DayStrip, dayTitle } from "./components/Controls";
 import { Routine } from "./components/Routine";
+import { Answer } from "./components/Answer";
+import type { SectionKey } from "./components/Settings";
 import { Trip } from "./components/Trip";
 import { DayTimeline } from "./components/DayTimeline";
 import { Feedback } from "./components/Feedback";
@@ -23,7 +25,6 @@ import { GarmentDefs } from "./components/Garments";
 import { How } from "./components/How";
 import { Logo } from "./components/OnionMark";
 import { Onboarding } from "./components/Onboarding";
-import { Result } from "./components/Result";
 import { Settings } from "./components/Settings";
 import { StopRow } from "./components/StopRow";
 import { MergedHour, mergePoint } from "./lib/aggregate";
@@ -120,8 +121,11 @@ export const App = () => {
       .catch(() => setConfig({ googleClientId: null, sources: ["open-meteo", "met-norway"], feedback: false, push: null }));
   }, []);
 
+  const [settingsOpen, setSettingsOpen] = useState<SectionKey | null>(null);
+  const [openStop, setOpenStop] = useState<string | null>(null);
   const go = (t: Tab) => {
     setTab(t);
+    setSettingsOpen(null);
     setMessage(null);
     window.history.replaceState(null, "", t === "outfit" ? window.location.pathname : `#${t}`);
     window.scrollTo({ top: 0 });
@@ -222,10 +226,12 @@ export const App = () => {
     const [h, m] = from.split(":").map(Number);
     const to = `${String(Math.min(h + 3, 23)).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
     const place = saved.home ?? last;
+    const added = newId();
+    setOpenStop(added);
     setStops([
         ...editing,
         // A place you add is usually a building: only getting there and back counts
-        { id: newId(), name: place.name, detail: place.detail, lat: place.lat, lon: place.lon, from, to: to <= from ? "23:30" : to, indoor: true },
+        { id: added, name: place.name, detail: place.detail, lat: place.lat, lon: place.lon, from, to: to <= from ? "23:30" : to, indoor: true },
     ]);
   };
 
@@ -349,7 +355,6 @@ export const App = () => {
     { id: "outfit", label: c.tabs.outfit, icon: <TbShirt aria-hidden /> },
     { id: "plan", label: c.tabs.plan, icon: <TbRoute aria-hidden /> },
     { id: "trip", label: c.tabs.trip, icon: <TbLuggage aria-hidden /> },
-    { id: "how", label: c.tabs.how, icon: <TbInfoCircle aria-hidden /> },
     { id: "settings", label: c.tabs.settings, icon: <TbSettings aria-hidden /> },
   ];
 
@@ -399,12 +404,12 @@ export const App = () => {
         )}
 
         {tab === "outfit" && !needsPlace && (
-          <>
-            <div className="mt-6">
+          <div className="mx-auto max-w-xl pb-6 md:max-w-2xl">
+            <div className="mt-3 sm:mt-6">
               <DayStrip value={day} onChange={setDay} c={c} lang={lang} />
             </div>
 
-            <section className="py-8 sm:py-12" aria-live="polite">
+            <section className="pt-3" aria-live="polite">
               {load.status === "error" && !outfit && (
                 <div className="rounded-2xl bg-card p-6 text-[17px] text-ink">
                   {c.loadError}{" "}
@@ -419,52 +424,62 @@ export const App = () => {
                 </p>
               )}
               {load.status === "ok" && !outfit && <p className="py-16 text-[18px] text-ink/70">{c.noHours}</p>}
-              {outfit && <Result
+              {outfit && (
+                <Answer
                   dayTitle={dayTitle(day, lang, c)}
                   places={new Set(stops.map((s) => s.name)).size}
                   outfit={outfit}
                   c={c}
                   notes={notes}
                   unit={unit}
-                  onHow={() => go("how")}
                   style={saved.style}
                   names={names}
                   styleName={STYLE_COPY[lang][saved.style].name}
                   onChangeStyle={() => {
                     go("settings");
-                    // Wait for the settings page to render, then jump to the style picker
-                    requestAnimationFrame(() => document.getElementById("style")?.scrollIntoView({ behavior: "smooth" }));
+                    setSettingsOpen("style");
                   }}
-                />}
+                />
+              )}
             </section>
 
-            <DayTimeline stops={withHours} feel={feel} climate={climate} unit={unit} c={c} names={names} />
+            {outfit && <DayTimeline stops={withHours} feel={feel} climate={climate} unit={unit} c={c} names={names} />}
 
-            <div className="pb-14">
-              <button type="button" onClick={() => go("plan")} className={`${button} bg-ink text-paper hover:bg-ink/90`}>
-                <TbRoute aria-hidden /> {c.editPlan}
-              </button>
+            <div className="pt-6">
+              <InstallCard c={c} />
             </div>
-
-            <InstallCard c={c} />
-            {config?.feedback && <Feedback c={c} lang={lang} context="outfit" />}
-          </>
+          </div>
         )}
 
         {tab === "plan" && !needsPlace && (
-          <section className="py-8 sm:py-12" aria-labelledby="plan-title">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <h1 id="plan-title" className="text-[2.4rem] font-bold leading-none tracking-tight text-ink sm:text-[3rem]">
-                  {c.planTitle}
-                </h1>
-                <p className="mt-2 text-[16px] text-ink/65">
-                  {c.planHint}
-                  {sourceCount > 0 && outfit && <> {c.sourcesLine(sourceCount, degDiff(outfit.spread, unit))}.</>}
-                </p>
+          <section className="mx-auto max-w-xl pb-8 pt-4 sm:pt-8 md:max-w-2xl" aria-labelledby="plan-title">
+            <div className="flex items-center justify-between gap-3">
+              <h1 id="plan-title" className="text-[1.9rem] font-bold leading-tight tracking-tight text-ink">
+                {c.planTitle}
+              </h1>
+              <div className="flex gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => locateFirstStop()}
+                  disabled={busy !== null}
+                  aria-label={c.useLocation}
+                  title={c.useLocation}
+                  className="grid h-10 w-10 place-items-center rounded-full bg-card text-[18px] text-ink shadow-sm hover:bg-white disabled:opacity-50"
+                >
+                  {busy === "locate" ? <TbLoader2 className="animate-spin" aria-hidden /> : <TbCurrentLocation aria-hidden />}
+                </button>
+                <button
+                  type="button"
+                  onClick={importCalendar}
+                  disabled={busy !== null}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full bg-card px-3.5 text-[14px] font-semibold text-ink shadow-sm hover:bg-white disabled:opacity-50"
+                >
+                  {busy === "calendar" ? <TbLoader2 className="animate-spin" aria-hidden /> : <TbCalendarEvent aria-hidden />}
+                  {busy === "calendar" ? c.importing : c.fromCalShort}
+                </button>
               </div>
             </div>
-            <div className="mt-5">
+            <div className="mt-3">
               <DayStrip value={day} onChange={setDay} c={c} lang={lang} />
             </div>
             <Routine
@@ -486,36 +501,9 @@ export const App = () => {
               lang={lang}
             />
 
-            <div className="mt-5 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => locateFirstStop()}
-                disabled={busy !== null}
-                className={`${button} bg-card text-ink shadow-sm hover:bg-white`}
-              >
-                {busy === "locate" ? <TbLoader2 className="animate-spin" aria-hidden /> : <TbCurrentLocation aria-hidden />}
-                {busy === "locate" ? c.locating : c.useLocation}
-              </button>
-              <button
-                type="button"
-                onClick={importCalendar}
-                disabled={busy !== null}
-                className={`${button} bg-card text-ink shadow-sm hover:bg-white`}
-              >
-                {busy === "calendar" ? (
-                  <TbLoader2 className="animate-spin" aria-hidden />
-                ) : saved.calendarLinked ? (
-                  <TbRefresh aria-hidden />
-                ) : (
-                  <TbCalendarEvent aria-hidden />
-                )}
-                {busy === "calendar" ? c.importing : saved.calendarLinked ? c.calSync : c.importCal}
-              </button>
-            </div>
-
             {messageBox}
 
-            <ol className="mt-5 space-y-3">
+            <ol className="mt-3 space-y-2">
               {stopHours.map(({ stop, hours }) => (
                 <StopRow
                   key={stop.id}
@@ -527,25 +515,25 @@ export const App = () => {
                   unit={unit}
                   canRemove={editing.length > 1}
                   usual={saved.mode}
+                  open={openStop === stop.id}
+                  onToggle={() => setOpenStop((o) => (o === stop.id ? null : stop.id))}
                   onChange={changeStop}
                   onRemove={() => removeStop(stop.id)}
                 />
               ))}
             </ol>
 
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={addStop}
-                disabled={stops.length >= MAX_STOPS}
-                className={`${button} border border-dashed border-ink/25 text-ink/75 hover:border-ink/50 hover:text-ink`}
-              >
-                <TbPlus aria-hidden /> {c.addStop}
-              </button>
-              <button type="button" onClick={() => go("outfit")} className={`${button} bg-ink text-paper hover:bg-ink/90`}>
-                <TbShirt aria-hidden /> {c.tabs.outfit}
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={addStop}
+              disabled={editing.length >= MAX_STOPS}
+              className="mt-2 flex h-12 w-full items-center justify-center gap-1.5 rounded-[18px] border-[1.5px] border-dashed border-ink/25 text-[15px] font-semibold text-ink/75 transition hover:border-ink/50 hover:text-ink disabled:opacity-40"
+            >
+              <TbPlus aria-hidden /> {c.addStop}
+            </button>
+            {sourceCount > 0 && outfit && (
+              <p className="mt-4 text-center text-[13px] text-ink/50">{c.sourcesLine(sourceCount, degDiff(outfit.spread, unit))}</p>
+            )}
           </section>
         )}
 
@@ -553,6 +541,15 @@ export const App = () => {
 
         {tab === "how" && (
           <>
+            <div className="mx-auto max-w-3xl pt-4">
+              <button
+                type="button"
+                onClick={() => go("settings")}
+                className="-ms-2 inline-flex min-h-[44px] items-center gap-1 rounded-full px-2 text-[16px] font-medium text-ink/70 hover:text-ink"
+              >
+                <TbChevronRight aria-hidden className="ltr:rotate-180" /> {c.settingsTitle}
+              </button>
+            </div>
             <How c={c} enabled={config?.sources ?? []} off={saved.sourcesOff} unit={unit} climateNote={climateNote} names={names} />
             {config?.feedback && (
               <div className="mx-auto max-w-3xl">
@@ -583,6 +580,16 @@ export const App = () => {
               onClear={() => {
                 clearSaved();
                 setSaved(freshSaved());
+              }}
+              open={settingsOpen}
+              onOpen={(k) => {
+                setSettingsOpen(k);
+                window.scrollTo({ top: 0 });
+              }}
+              onHow={() => go("how")}
+              onRate={() => {
+                go("how");
+                requestAnimationFrame(() => document.getElementById("fb-how")?.scrollIntoView({ behavior: "smooth", block: "center" }));
               }}
             />
             <div className="mx-auto max-w-3xl pb-12">{messageBox}</div>

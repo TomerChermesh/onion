@@ -1,4 +1,4 @@
-import { TbBuilding, TbCalendarEvent, TbChevronDown, TbDroplet, TbTrash, TbTrees, TbWind } from "react-icons/tb";
+import { TbBuilding, TbCalendarEvent, TbChevronDown, TbChevronUp, TbDroplet, TbTrash, TbTrees, TbWind } from "react-icons/tb";
 import { GeoPlace } from "../../shared/types";
 import { MergedHour } from "../lib/aggregate";
 import { Copy, deg, windFmt } from "../lib/i18n";
@@ -16,6 +16,8 @@ export const StopRow = ({
   unit,
   canRemove,
   usual,
+  open,
+  onToggle,
   onChange,
   onRemove,
 }: {
@@ -27,6 +29,8 @@ export const StopRow = ({
   unit: Unit;
   canRemove: boolean;
   usual: Mode;
+  open: boolean;
+  onToggle: () => void;
   onChange: (s: Stop) => void;
   onRemove: () => void;
 }) => {
@@ -36,8 +40,46 @@ export const StopRow = ({
   const timeInput =
     "h-11 w-[8.25rem] rounded-xl border border-ink/15 bg-card px-2 text-center text-[16px] tabular-nums text-ink outline-none focus:border-copper focus:ring-2 focus:ring-copper/25";
 
+  const Kind = stop.indoor ? TbBuilding : TbTrees;
+  const ModeIcon = MODE_ICONS[stop.mode ?? usual];
+  const summary = [`${stop.from}–${stop.to}`, stop.indoor ? c.indoor : c.outdoor, ...(stop.indoor ? [c.modeNames[stop.mode ?? usual]] : [])].join(" · ");
+  const head = (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={open}
+      className="flex min-h-[64px] w-full items-center gap-3 rounded-[18px] px-3.5 py-2.5 text-start outline-none focus-visible:ring-2 focus-visible:ring-copper"
+    >
+      <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[19px] ${stop.indoor ? "bg-ink/[0.07] text-ink/75" : "bg-[#E3EDDA] text-sprout"}`}>
+        <Kind aria-hidden />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-1.5">
+          <span className="truncate text-[16px] font-semibold text-ink">{stop.name}</span>
+          {stop.fromCalendar && <TbCalendarEvent aria-label={c.fromCal} className="shrink-0 text-[15px] text-ink/45" />}
+        </span>
+        <span className="mt-0.5 flex items-center gap-1 text-[13px] text-ink/60">
+          {stop.indoor && <ModeIcon aria-hidden className="shrink-0" />}
+          <span className="truncate" dir="auto">{summary}</span>
+        </span>
+      </span>
+      {feels.length > 0 && (
+        <span className="flex shrink-0 items-center gap-1.5 text-[14px] tabular-nums text-ink/65">
+          {pop >= 40 && <TbDroplet aria-hidden className="text-[#3E5C7A]" />}
+          <span dir="ltr">{deg(Math.min(...feels), unit)}</span>
+        </span>
+      )}
+      {open ? <TbChevronUp aria-hidden className="shrink-0 text-ink/45" /> : <TbChevronDown aria-hidden className="shrink-0 text-ink/45" />}
+    </button>
+  );
+
+  if (!open)
+    return <li className="rounded-[18px] bg-card shadow-[0_1px_0_rgba(42,31,23,0.06)]">{head}</li>;
+
   return (
-    <li className="rounded-2xl bg-card p-4 shadow-[0_1px_0_rgba(42,31,23,0.06),0_8px_24px_-16px_rgba(42,31,23,0.35)] sm:p-5">
+    <li className="rounded-[18px] bg-card shadow-[0_0_0_2px_#2A1F17_inset,0_8px_24px_-16px_rgba(42,31,23,0.35)]">
+      {head}
+      <div className="px-3.5 pb-4">
       <div className="flex flex-wrap items-center gap-2">
         <PlaceSearch
           value={stop.name}
@@ -185,6 +227,7 @@ export const StopRow = ({
           </ol>
         </>
       )}
+      </div>
     </li>
   );
 };
