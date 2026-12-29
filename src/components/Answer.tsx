@@ -72,6 +72,8 @@ export const Answer = ({
     ...outfit.extras.map((e) => ({ kind: e as string, label: cap(c.extra[e]) })),
   ];
 
+  const cols = items.length <= 4 ? items.length : Math.ceil(items.length / 2);
+
   // The weather chips: tap one and the onion gives the detail
   const where = (stop: string) => (places > 1 ? ` · ${stop}` : "");
   const lo = outfit.coldest;
@@ -133,7 +135,11 @@ export const Answer = ({
         <h1 className="mt-1.5 text-balance text-[1.45rem] font-bold leading-[1.18] tracking-tight text-ink sm:text-[2rem]">{headline}</h1>
         <p className="mt-1 text-[15px] leading-snug text-ink/70">{subline}</p>
 
-        <ul className="mt-3 grid grid-cols-4 gap-x-2 gap-y-2.5 sm:grid-cols-6 sm:gap-3">
+        <ul
+          className="mx-auto mt-3 grid max-w-[calc(var(--c)*84px)] gap-x-2 gap-y-2.5 [grid-template-columns:repeat(var(--c),minmax(0,1fr))] sm:mx-0 sm:max-w-[calc(var(--n)*104px)] sm:gap-x-3 sm:[grid-template-columns:repeat(var(--n),minmax(0,1fr))]"
+          // On a phone up to four in a row, else two even rows; on wider screens all in one row
+          style={{ "--c": cols, "--n": items.length } as React.CSSProperties}
+        >
           {items.map((it, i) => (
             <li key={`${style}-${it.kind}`}>
               <button
@@ -142,14 +148,14 @@ export const Answer = ({
                 aria-label={reasonFor(it.kind, it.label, outfit, c, unit, fmtHour)}
                 className="flex w-full flex-col items-center gap-1 rounded-2xl outline-none transition-transform focus-visible:ring-2 focus-visible:ring-copper active:scale-95"
               >
-                <span className="block w-full rounded-2xl bg-[#F6EEDF]/80 p-1">
+                <span className="block w-full rounded-[14px] bg-[#F6EEDF]/80 p-0.5">
                   <span key={taps[it.kind] ?? 0} className={`block ${taps[it.kind] ? "wiggle" : ""}`}>
                     <svg viewBox="0 0 100 100" aria-hidden="true" className={`block w-full ${taps[it.kind] ? "" : "drop-in"}`} style={{ animationDelay: `${i * 60}ms` }}>
                       <g filter="url(#lift)">{itemArt(it.kind, style, `ans-${style}-${it.kind}`)}</g>
                     </svg>
                   </span>
                 </span>
-                <span className="w-full truncate text-center text-[12px] leading-tight text-ink/75">{it.label}</span>
+                <span className="w-full text-balance text-center text-[12px] leading-[1.15] text-ink/75">{it.label}</span>
               </button>
             </li>
           ))}
