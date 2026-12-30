@@ -34,10 +34,13 @@ export const Now = ({
 
   const t = Date.now() / 1000;
   const current = day === 0 ? hours.find((h) => h.t <= t && t < h.t + 3600) : undefined;
+  // Today's high and low run from now to midnight, so they always include the temperature shown
+  const rest = current ? hours.filter((h) => h.t >= current.t && h.t < start + 86400) : [];
+  const span = rest.length ? rest : dayHours;
   const worst = dayHours.reduce((w, h) => (SEVERITY.indexOf(h.sky) > SEVERITY.indexOf(w.sky) ? h : w), dayHours[0]);
   const shown = current ?? worst;
-  const hi = Math.max(...dayHours.map((h) => h.temp));
-  const lo = Math.min(...dayHours.map((h) => h.temp));
+  const hi = Math.max(...span.map((h) => h.temp));
+  const lo = Math.min(...span.map((h) => h.temp));
   const pop = Math.round(Math.max(...dayHours.map((h) => h.pop)));
   const when = day === 0 ? c.nowAt(place) : new Intl.DateTimeFormat(lang === "he" ? "he-IL" : "en-US", { weekday: "long", day: "numeric", month: "short" }).format(dayStart(day));
 
