@@ -5,10 +5,7 @@ import {
   TbLoader2,
   TbPlus,
   TbRefresh,
-  TbBackpack,
   TbChevronRight,
-  TbRoute,
-  TbSettings,
 } from "react-icons/tb";
 import { AppConfig, ForecastResponse, SourceId } from "../shared/types";
 import { DayStrip, dayTitle } from "./components/Controls";
@@ -23,7 +20,8 @@ import { Footer } from "./components/Footer";
 import { InstallCard } from "./components/Install";
 import { GarmentDefs } from "./components/Garments";
 import { How } from "./components/How";
-import { JeansIcon, Logo } from "./components/OnionMark";
+import { Logo } from "./components/OnionMark";
+import { OutfitArt, PlanArt, SettingsArt, TripArt } from "./components/TabIcons";
 import { Onboarding } from "./components/Onboarding";
 import { Settings } from "./components/Settings";
 import { StopRow } from "./components/StopRow";
@@ -363,10 +361,10 @@ export const App = () => {
     "inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-[15px] font-medium transition focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper disabled:opacity-50";
 
   const navItems: { id: Tab; label: string; icon: React.ReactNode }[] = [
-    { id: "outfit", label: c.tabs.outfit, icon: <JeansIcon /> },
-    { id: "plan", label: c.tabs.plan, icon: <TbRoute aria-hidden /> },
-    { id: "trip", label: c.tabs.trip, icon: <TbBackpack aria-hidden /> },
-    { id: "settings", label: c.tabs.settings, icon: <TbSettings aria-hidden /> },
+    { id: "outfit", label: c.tabs.outfit, icon: <OutfitArt /> },
+    { id: "plan", label: c.tabs.plan, icon: <PlanArt /> },
+    { id: "trip", label: c.tabs.trip, icon: <TripArt /> },
+    { id: "settings", label: c.tabs.settings, icon: <SettingsArt /> },
   ];
 
   const messageBox = message && (
@@ -407,7 +405,7 @@ export const App = () => {
                 tab === n.id ? "bg-card text-ink shadow-xs" : "text-ink/60 hover:text-ink"
               }`}
             >
-              {n.icon}
+              <span className={`text-[22px] transition ${tab === n.id ? "" : "opacity-70 saturate-[.4]"}`}>{n.icon}</span>
               {n.label}
             </button>
           ))}
@@ -638,9 +636,13 @@ export const App = () => {
             className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 py-1.5 text-[12px] font-medium leading-tight transition-colors ${tab === n.id ? "text-ink" : "text-ink/55"}`}
           >
             <span
-              className={`grid h-8 w-12 place-items-center rounded-full text-[21px] transition-colors ${tab === n.id ? "bg-peel/35" : ""}`}
+              className={`grid h-8 w-12 place-items-center rounded-full text-[26px] transition-colors ${tab === n.id ? "bg-peel/35" : ""}`}
             >
-              {n.icon}
+              <span
+                className={`transition duration-300 motion-reduce:transition-none ${tab === n.id ? "scale-110" : "opacity-70 saturate-[.4]"}`}
+              >
+                {n.icon}
+              </span>
             </span>
             {n.label}
           </button>
