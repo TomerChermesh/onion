@@ -1,34 +1,7 @@
 import { useEffect, useState } from "react";
-import {
-  TbBell,
-  TbBulb,
-  TbCalendarEvent,
-  TbCheck,
-  TbChevronLeft,
-  TbChevronRight,
-  TbCurrentLocation,
-  TbDeviceMobile,
-  TbHanger,
-  TbInfoCircle,
-  TbLanguage,
-  TbLoader2,
-  TbMapPin,
-  TbRefresh,
-  TbShieldLock,
-  TbSnowflake,
-  TbStack2,
-  TbStar,
-  TbTemperature,
-  TbTrashX,
-} from "react-icons/tb";
+import { TbCalendarEvent, TbCheck, TbChevronLeft, TbChevronRight, TbCurrentLocation, TbLoader2, TbRefresh, TbTrashX } from "react-icons/tb";
+import { SETTINGS_ART } from "./SettingsIcons";
 import { STYLE_COPY } from "../lib/styles";
-import { Mode } from "../lib/plan";
-import { MODE_ICONS } from "./ModePicker";
-
-const ModeIcon = ({ mode }: { mode: Mode }) => {
-  const Icon = MODE_ICONS[mode];
-  return <Icon aria-hidden />;
-};
 import { ALL_SOURCES, REGIONAL_SOURCES, SourceId } from "../../shared/types";
 import { Copy, SOURCE_LINKS, SOURCE_NAMES } from "../lib/i18n";
 import { Lang, Place, Saved, Unit } from "../lib/plan";
@@ -43,14 +16,6 @@ import { StylePicker } from "./StylePicker";
 
 export type SectionKey = "reminder" | "feel" | "mode" | "style" | "place" | "sources" | "calendar" | "install" | "data" | "about";
 
-// Tile colours from the onion palette, one per kind of setting
-const TINT = {
-  peel: "bg-[#F7E0C8] text-[#A8611F]",
-  sky: "bg-[#DCE8F4] text-[#2C4F73]",
-  sprout: "bg-[#E3EDDA] text-sprout",
-  red: "bg-[#F4DDE4] text-redonion",
-  ink: "bg-ink/[0.07] text-ink/75",
-};
 
 type GeoState = "granted" | "denied" | "prompt" | "unsupported";
 
@@ -133,11 +98,11 @@ export const Settings = ({
   // One or two words: the first two ways, then how many more
   const modesValue = saved.modes.length <= 2 ? saved.modes.map((m) => c.modeShort[m]).join(" · ") : c.modesMore(c.modeShort[saved.modes[0]], saved.modes.length - 1);
   const activeSources = available.filter((id) => !saved.sourcesOff.includes(id)).length;
-  const sections: Record<SectionKey, { title: string; value?: string; icon?: React.ReactNode; tint?: string; body: React.ReactNode }> = {
-    reminder: { title: c.reminderTitle, value: reminderValue, icon: <TbBell aria-hidden />, tint: TINT.peel, body: (
+  const sections: Record<SectionKey, { title: string; value?: string; icon?: React.ReactNode; body: React.ReactNode }> = {
+    reminder: { title: c.reminderTitle, value: reminderValue, icon: SETTINGS_ART.reminder, body: (
         <ReminderCard saved={saved} update={update} vapidKey={vapidKey} c={c} />
     ) },
-    feel: { title: c.feelTitle, value: c.feel[saved.feel], icon: <TbSnowflake aria-hidden />, tint: TINT.sky, body: (
+    feel: { title: c.feelTitle, value: c.feel[saved.feel], icon: SETTINGS_ART.feel, body: (
         <div className="pb-6">
           <p className="mt-0.5 text-[15px] leading-snug text-ink/60">{c.feelHint}</p>
           <div className="mt-4">
@@ -145,7 +110,7 @@ export const Settings = ({
           </div>
         </div>
     ) },
-    mode: { title: c.modeTitle, value: modesValue, icon: <ModeIcon mode={saved.modes[0] ?? "walk"} />, tint: TINT.red, body: (
+    mode: { title: c.modeTitle, value: modesValue, icon: SETTINGS_ART.mode, body: (
         <div className="pb-6">
           <p className="mt-0.5 text-[15px] leading-snug text-ink/60">{c.modeHint}</p>
           <div className="mt-4">
@@ -153,13 +118,13 @@ export const Settings = ({
           </div>
         </div>
     ) },
-    style: { title: c.styleTitle, value: STYLE_COPY[saved.lang][saved.style].name, icon: <TbHanger aria-hidden />, tint: TINT.sprout, body: (
+    style: { title: c.styleTitle, value: STYLE_COPY[saved.lang][saved.style].name, icon: SETTINGS_ART.style, body: (
       <>
         <p className="mt-0.5 text-[15px] leading-snug text-ink/60">{c.styleHint}</p>
         <StylePicker value={saved.style} lang={saved.lang} label={c.styleTitle} onChange={(style) => update({ style })} />
       </>
     ) },
-    place: { title: c.locationTitle, value: saved.home?.name, icon: <TbMapPin aria-hidden />, tint: TINT.sprout, body: (
+    place: { title: c.locationTitle, value: saved.home?.name, icon: SETTINGS_ART.place, body: (
       <>
         <div className="py-5">
           <div className="text-[17px] font-medium text-ink">{c.homeLabel}</div>
@@ -187,7 +152,7 @@ export const Settings = ({
         </Row>
       </>
     ) },
-    sources: { title: c.sourcesTitle, value: c.activeCount(activeSources), icon: <TbStack2 aria-hidden />, tint: TINT.sky, body: (
+    sources: { title: c.sourcesTitle, value: c.activeCount(activeSources), icon: SETTINGS_ART.sources, body: (
       <>
         <p className="mt-0.5 text-[15px] leading-snug text-ink/60">{c.sourcesHint}</p>
         <div className="divide-y divide-ink/10">
@@ -226,7 +191,7 @@ export const Settings = ({
         <div className="pb-2" />
       </>
     ) },
-    calendar: { title: c.calTitle, value: saved.calendarLinked ? c.calConnected : undefined, icon: <TbCalendarEvent aria-hidden />, tint: TINT.sky, body: (
+    calendar: { title: c.calTitle, value: saved.calendarLinked ? c.calConnected : undefined, icon: SETTINGS_ART.calendar, body: (
       <>
         <Row title={saved.calendarLinked ? c.calConnected : c.calNotConnected} hint={calendarReady ? c.calHow : c.calNotSet}>
           <div className="flex flex-wrap gap-2">
@@ -260,7 +225,7 @@ export const Settings = ({
         </Row>
       </>
     ) },
-    install: { title: c.installTitle, value: install.mode === "installed" ? c.installedShort : undefined, icon: <TbDeviceMobile aria-hidden />, tint: TINT.sprout, body: (
+    install: { title: c.installTitle, value: install.mode === "installed" ? c.installedShort : undefined, icon: SETTINGS_ART.install, body: (
       <>
         {install.mode === "installed" ? (
           <Row title={c.installedTitle} hint={c.installedHint}>
@@ -286,8 +251,8 @@ export const Settings = ({
         {iosSteps && <IosSteps c={c} android={install.mode === "android"} onClose={() => setIosSteps(false)} />}
       </>
     ) },
-    about: { title: c.aboutTitle, icon: <TbInfoCircle aria-hidden />, tint: TINT.ink, body: <About c={c} /> },
-    data: { title: c.dataTitle, icon: <TbShieldLock aria-hidden />, tint: TINT.ink, body: (
+    about: { title: c.aboutTitle, icon: SETTINGS_ART.about, body: <About c={c} /> },
+    data: { title: c.dataTitle, icon: SETTINGS_ART.data, body: (
       <>
         <Row title={c.clearData} hint={c.dataHint}>
           <button
@@ -337,14 +302,14 @@ export const Settings = ({
           <ul className="overflow-hidden rounded-[22px] bg-card shadow-[0_1px_2px_rgba(42,31,23,0.06),inset_0_0_0_1px_rgba(42,31,23,0.04)]">
             {g.keys.map((k, i) => {
               const border = i ? "border-t border-ink/[0.07]" : "";
-              const tile = (icon: React.ReactNode, tint: string) => (
-                <span className={`grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[11px] text-[18px] ${tint}`}>{icon}</span>
+              const tile = (icon: React.ReactNode) => (
+                <span className="grid h-[36px] w-[36px] shrink-0 place-items-center rounded-[12px] bg-ink/[0.045] text-[27px]">{icon}</span>
               );
               // Degrees and language are a tap away, so they switch right in the row
               if (k === "units" || k === "lang")
                 return (
                   <li key={k} className={`flex min-h-[58px] items-center gap-3 px-4 ${border}`}>
-                    {k === "units" ? tile(<TbTemperature aria-hidden />, TINT.peel) : tile(<TbLanguage aria-hidden />, TINT.red)}
+                    {k === "units" ? tile(SETTINGS_ART.units) : tile(SETTINGS_ART.lang)}
                     <span className="min-w-0 flex-1 text-[16px] font-medium text-ink">{k === "units" ? c.unitsLabel : c.langLabel}</span>
                     {k === "units" ? (
                       <Choice<Unit>
@@ -373,9 +338,9 @@ export const Settings = ({
                 );
               const sec =
                 k === "how"
-                  ? { title: c.tabs.how, icon: <TbBulb aria-hidden />, tint: TINT.peel }
+                  ? { title: c.tabs.how, icon: SETTINGS_ART.how }
                   : k === "rate"
-                    ? { title: c.rateOnion, icon: <TbStar aria-hidden />, tint: TINT.red }
+                    ? { title: c.rateOnion, icon: SETTINGS_ART.rate }
                     : sections[k];
               const value = "value" in sec ? sec.value : undefined;
               return (
@@ -385,7 +350,7 @@ export const Settings = ({
                     onClick={() => (k === "how" ? onHow() : k === "rate" ? onRate() : onOpen(k))}
                     className="flex min-h-[58px] w-full items-center gap-3 px-4 text-start transition hover:bg-ink/3 focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-copper"
                   >
-                    {sec.icon && tile(sec.icon, sec.tint ?? TINT.ink)}
+                    {sec.icon && tile(sec.icon)}
                     <span className="min-w-0 flex-1 text-[16px] font-medium text-ink">{sec.title}</span>
                     {value && <span className="max-w-[45%] truncate text-[15px] text-ink/55">{value}</span>}
                     {chevron}
