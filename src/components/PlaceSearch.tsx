@@ -48,7 +48,7 @@ export const PlaceSearch = ({ value, lang, c, onPick }: { value: string; lang: L
 
   return (
     <div ref={wrap} className="relative min-w-0 basis-full sm:basis-0 sm:flex-1">
-      <TbMapPin className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-ink/45" aria-hidden />
+      <TbMapPin className="pointer-events-none absolute inset-s-3 top-1/2 -translate-y-1/2 text-ink/45" aria-hidden />
       <input
         value={text}
         onChange={(e) => {
@@ -69,7 +69,7 @@ export const PlaceSearch = ({ value, lang, c, onPick }: { value: string; lang: L
         aria-expanded={showList}
         aria-controls={listId}
         aria-autocomplete="list"
-        className="h-11 w-full rounded-xl border border-ink/15 bg-card ps-9 pe-3 text-[16px] font-medium text-ink outline-none transition focus:border-copper focus:ring-2 focus:ring-copper/25"
+        className="h-11 w-full rounded-xl border border-ink/15 bg-card ps-9 pe-3 text-[16px] font-medium text-ink outline-hidden transition focus:border-copper focus:ring-2 focus:ring-copper/25"
       />
       {showList && (
         <ul
@@ -84,7 +84,7 @@ export const PlaceSearch = ({ value, lang, c, onPick }: { value: string; lang: L
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => pick(p)}
-                className={`block w-full px-3 py-2.5 text-start ${i === active ? "bg-peel/25" : "hover:bg-ink/[0.04]"}`}
+                className={`block w-full px-3 py-2.5 text-start ${i === active ? "bg-peel/25" : "hover:bg-ink/4"}`}
               >
                 <span className="block text-[15px] font-medium text-ink">{p.name}</span>
                 {p.detail && <span className="block truncate text-[13px] text-ink/55">{p.detail}</span>}

@@ -65,19 +65,19 @@ export const IosSteps = ({ c, onClose, android }: { c: Copy; onClose: () => void
         <h2 id="install-title" className="text-[1.35rem] font-bold leading-tight text-ink">
           {c.installTitle}
         </h2>
-        <button type="button" onClick={onClose} aria-label={c.close} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-ink/60 hover:bg-ink/[0.06]">
+        <button type="button" onClick={onClose} aria-label={c.close} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-ink/60 hover:bg-ink/6">
           <TbX aria-hidden />
         </button>
       </div>
       <ol className="mt-4 space-y-3 text-[17px] text-ink">
         <li className="flex items-center gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-ink/[0.06] text-[22px] text-[#2F6FD6]">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-ink/6 text-[22px] text-[#2F6FD6]">
             {android ? <TbDotsVertical aria-hidden /> : <TbShare2 aria-hidden />}
           </span>
           {android ? c.androidStep1 : c.iosStep1}
         </li>
         <li className="flex items-center gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-ink/[0.06] text-[22px]">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-ink/6 text-[22px]">
             <TbSquarePlus aria-hidden />
           </span>
           {android ? c.androidStep2 : c.iosStep2}
@@ -115,7 +115,7 @@ export const InstallCard = ({ c }: { c: Copy }) => {
   const cta = () => (install.mode === "prompt" ? install.install() : setSteps(true));
   const android = install.mode === "android";
   const ctaClass =
-    "min-h-[44px] items-center justify-center rounded-full bg-ink px-5 text-[15px] font-medium text-paper hover:bg-ink/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper";
+    "min-h-[44px] items-center justify-center rounded-full bg-ink px-5 text-[15px] font-medium text-paper hover:bg-ink/90 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper";
 
   return (
     <section className="mb-6 rounded-[24px] bg-[#EADFCB] px-5 py-4 sm:px-6">
@@ -134,7 +134,7 @@ export const InstallCard = ({ c }: { c: Copy }) => {
           type="button"
           onClick={dismiss}
           aria-label={c.installLater}
-          className="grid h-9 w-9 shrink-0 place-items-center self-start rounded-full text-ink/50 hover:bg-ink/[0.06] hover:text-ink sm:self-center"
+          className="grid h-9 w-9 shrink-0 place-items-center self-start rounded-full text-ink/50 hover:bg-ink/6 hover:text-ink sm:self-center"
         >
           <TbX aria-hidden />
         </button>

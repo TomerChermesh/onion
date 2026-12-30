@@ -58,7 +58,7 @@ export const Feedback = ({ c, lang, context }: { c: Copy; lang: Lang; context: "
             aria-label={c.fbStars(n)}
             onClick={() => setRating(rating === n ? null : n)}
             onMouseEnter={() => setHover(n)}
-            className="rounded-full p-1 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-copper"
+            className="rounded-full p-1 transition focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-copper"
           >
             <OnionMark
               size={38}
@@ -76,7 +76,7 @@ export const Feedback = ({ c, lang, context }: { c: Copy; lang: Lang; context: "
           maxLength={1000}
           rows={3}
           placeholder={c.fbPlaceholder}
-          className="w-full resize-y rounded-2xl border border-ink/15 bg-card px-4 py-3 text-[16px] text-ink outline-none transition focus:border-copper focus:ring-2 focus:ring-copper/25"
+          className="w-full resize-y rounded-2xl border border-ink/15 bg-card px-4 py-3 text-[16px] text-ink outline-hidden transition focus:border-copper focus:ring-2 focus:ring-copper/25"
         />
       </label>
       {/* Left empty by people; bots fill it in */}
@@ -88,7 +88,7 @@ export const Feedback = ({ c, lang, context }: { c: Copy; lang: Lang; context: "
           type="button"
           onClick={send}
           disabled={state === "sending" || (rating == null && !message.trim())}
-          className="inline-flex min-h-[46px] items-center gap-2 rounded-full bg-ink px-5 text-[16px] font-medium text-paper transition hover:bg-ink/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper disabled:opacity-40"
+          className="inline-flex min-h-[46px] items-center gap-2 rounded-full bg-ink px-5 text-[16px] font-medium text-paper transition hover:bg-ink/90 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper disabled:opacity-40"
         >
           {state === "sending" ? <TbLoader2 className="animate-spin" aria-hidden /> : <TbSend className="rtl:-scale-x-100" aria-hidden />}
           {state === "sending" ? c.fbSending : c.fbSend}

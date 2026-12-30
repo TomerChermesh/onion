@@ -74,7 +74,7 @@ export const Settings = ({
   const install = useInstall();
   const [iosSteps, setIosSteps] = useState(false);
   const button =
-    "inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-[15px] font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper disabled:opacity-50";
+    "inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-[15px] font-medium transition focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper disabled:opacity-50";
 
   useEffect(() => {
     if (!navigator.geolocation) return setGeo("unsupported");
@@ -231,7 +231,7 @@ export const Settings = ({
                   {busy === "calendar" ? <TbLoader2 className="animate-spin" aria-hidden /> : <TbRefresh aria-hidden />}
                   {busy === "calendar" ? c.importing : c.calSync}
                 </button>
-                <button type="button" onClick={onDisconnectCalendar} className={`${button} text-ink/70 hover:bg-ink/[0.06] hover:text-ink`}>
+                <button type="button" onClick={onDisconnectCalendar} className={`${button} text-ink/70 hover:bg-ink/6 hover:text-ink`}>
                   {c.calDisconnect}
                 </button>
               </>
@@ -334,7 +334,7 @@ export const Settings = ({
                   <button
                     type="button"
                     onClick={() => (k === "how" ? onHow() : k === "rate" ? onRate() : onOpen(k))}
-                    className="flex min-h-[54px] w-full items-center gap-3 px-4 text-start transition hover:bg-ink/[0.03] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-copper"
+                    className="flex min-h-[54px] w-full items-center gap-3 px-4 text-start transition hover:bg-ink/3 focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-copper"
                   >
                     {icon && <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-[10px] text-[17px] ${tint}`}>{icon}</span>}
                     <span className="min-w-0 flex-1 text-[16px] font-medium text-ink">{sec.title}</span>

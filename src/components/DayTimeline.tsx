@@ -95,7 +95,7 @@ export const DayTimeline = ({
     .filter((r, i) => r.todo.some((a) => a.kind === "on" || a.kind === "off" || a.kind === "wet") || (i === 0 && r.todo.length > 0) || r.todo.some((a) => a.kind === "wind"));
   // Two clearly labelled views, the one showing is the one selected
   const toggle = (
-    <div role="radiogroup" aria-label={c.dayTitle} className="inline-flex shrink-0 rounded-full bg-ink/[0.06] p-[3px]">
+    <div role="radiogroup" aria-label={c.dayTitle} className="inline-flex shrink-0 rounded-full bg-ink/6 p-[3px]">
       {[false, true].map((v) => (
         <button
           key={String(v)}
@@ -162,12 +162,12 @@ export const DayTimeline = ({
         </h2>
         {toggle}
       </div>
-      <ol className="relative mt-3 space-y-0 ps-6 before:absolute before:bottom-3 before:start-[7px] before:top-3 before:w-0.5 before:rounded-full before:bg-ink/10">
+      <ol className="relative mt-3 space-y-0 ps-6 before:absolute before:bottom-3 before:inset-s-[7px] before:top-3 before:w-0.5 before:rounded-full before:bg-ink/10">
         {rows.map(({ seg, actions, outfitNow, min, max, sky }) => (
           <li key={`${seg.stop}-${seg.hours[0].t}`} className="relative pb-5 last:pb-0">
             <span
               aria-hidden
-              className={`absolute -start-6 top-1.5 h-4 w-4 rounded-full border-[3px] border-[#EEF0EA] ${
+              className={`absolute -inset-s-6 top-1.5 h-4 w-4 rounded-full border-[3px] border-[#EEF0EA] ${
                 actions.some((a) => a.kind === "on") ? "bg-[#4F86C0]" : actions.some((a) => a.kind === "off") ? "bg-copper" : "bg-ink/30"
               }`}
             />
@@ -201,7 +201,7 @@ export const DayTimeline = ({
                           ? "bg-[#EAD3DC] text-redonion"
                           : a.kind === "rain" || a.kind === "wind"
                             ? "border border-ink/15 text-ink/70"
-                            : "bg-ink/[0.06] text-ink/75"
+                            : "bg-ink/6 text-ink/75"
                   }`}
                 >
                   {a.kind === "wet" && <TbUmbrella aria-hidden />}
