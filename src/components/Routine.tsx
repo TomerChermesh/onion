@@ -91,7 +91,7 @@ export const Routine = ({
                   disabled={self}
                   onClick={() => setPicked((p) => (p.includes(i) ? p.filter((x) => x !== i) : [...p, i]))}
                   className={`min-h-[44px] rounded-xl text-[15px] font-semibold transition ${
-                    on ? "bg-ink text-paper" : "bg-ink/[0.05] text-ink/70 hover:bg-ink/[0.08]"
+                    on ? "bg-ink text-paper" : "bg-ink/5 text-ink/70 hover:bg-ink/8"
                   } disabled:opacity-60`}
                   aria-label={weekdayName(i, lang, "long")}
                 >

@@ -55,7 +55,7 @@ export const DayStrip = ({ value, onChange, c, lang }: { value: Day; onChange: (
             aria-label={dayTitle(d, lang, c)}
             tabIndex={on ? 0 : -1}
             onClick={() => onChange(d)}
-            className={`flex min-w-0 flex-col items-center rounded-[14px] py-1.5 leading-none transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper ${
+            className={`flex min-w-0 flex-col items-center rounded-[14px] py-1.5 leading-none transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper ${
               on ? "bg-ink text-paper shadow-md" : "bg-card text-ink shadow-[0_1px_0_rgba(42,31,23,0.06)] hover:bg-white"
             }`}
           >
@@ -116,7 +116,7 @@ export const FeelDial = ({ value, onChange, c, unit }: { value: Feel; onChange: 
         onPointerMove={(e) => dragging.current && fromPointer(e.clientX, e.clientY)}
         onPointerUp={() => (dragging.current = false)}
         onPointerCancel={() => (dragging.current = false)}
-        className="relative h-[96px] w-[96px] shrink-0 cursor-grab touch-none select-none rounded-full outline-none focus-visible:ring-2 focus-visible:ring-copper focus-visible:ring-offset-2 active:cursor-grabbing"
+        className="relative h-[96px] w-[96px] shrink-0 cursor-grab touch-none select-none rounded-full outline-hidden focus-visible:ring-2 focus-visible:ring-copper focus-visible:ring-offset-2 active:cursor-grabbing"
       >
         {/* Track: cold blue through neutral to warm orange */}
         <div
@@ -131,7 +131,7 @@ export const FeelDial = ({ value, onChange, c, unit }: { value: Feel; onChange: 
         {/* The knob face */}
         <div
           aria-hidden
-          className="absolute inset-[13px] rounded-full bg-card shadow-[0_6px_14px_-4px_rgba(42,31,23,0.35),inset_0_-3px_0_rgba(42,31,23,0.06)] transition-transform duration-500 [transition-timing-function:cubic-bezier(0.3,1.5,0.5,1)]"
+          className="absolute inset-[13px] rounded-full bg-card shadow-[0_6px_14px_-4px_rgba(42,31,23,0.35),inset_0_-3px_0_rgba(42,31,23,0.06)] transition-transform duration-500 ease-[cubic-bezier(0.3,1.5,0.5,1)]"
           style={{ transform: `rotate(${ANGLE[value]}deg)` }}
         >
           <span className="absolute left-1/2 top-[6px] h-3 w-1.5 -translate-x-1/2 rounded-full bg-ink" />

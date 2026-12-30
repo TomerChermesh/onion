@@ -15,8 +15,8 @@ export const StylePicker = ({ value, lang, label, onChange }: { value: Style; la
           role="radio"
           aria-checked={on}
           onClick={() => onChange(st)}
-          className={`group flex flex-col items-start rounded-2xl p-3 text-start transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper ${
-            on ? "bg-[#EADFCB] ring-2 ring-ink" : "bg-ink/[0.04] hover:bg-ink/[0.07]"
+          className={`group flex flex-col items-start rounded-2xl p-3 text-start transition focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper ${
+            on ? "bg-[#EADFCB] ring-2 ring-ink" : "bg-ink/4 hover:bg-ink/[0.07]"
           }`}
         >
           <span className="flex w-full items-end justify-center gap-0.5" aria-hidden>

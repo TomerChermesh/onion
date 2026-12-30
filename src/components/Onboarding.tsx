@@ -33,7 +33,7 @@ export const Onboarding = ({
         type="button"
         onClick={onLocate}
         disabled={busy}
-        className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-ink px-5 text-[16px] font-medium text-paper transition hover:bg-ink/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper disabled:opacity-60"
+        className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-ink px-5 text-[16px] font-medium text-paper transition hover:bg-ink/90 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper disabled:opacity-60"
       >
         {busy ? <TbLoader2 className="animate-spin" aria-hidden /> : <TbCurrentLocation aria-hidden />}
         {busy ? c.locating : c.useLocation}
@@ -47,7 +47,7 @@ export const Onboarding = ({
     )}
     {/* Clipped on its own so the search suggestions can still hang below the card */}
     <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-44 overflow-hidden rounded-b-[28px]">
-      <Peeker className="absolute -bottom-3 end-8 w-[120px] sm:end-10 sm:w-[140px]" />
+      <Peeker className="absolute -bottom-3 inset-e-8 w-[120px] sm:inset-e-10 sm:w-[140px]" />
     </div>
   </section>
 );

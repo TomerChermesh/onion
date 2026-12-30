@@ -104,7 +104,7 @@ export const Trip = ({ saved, update, c, lang, names }: { saved: Saved; update: 
                     setOpenId(t.id);
                     window.scrollTo({ top: 0 });
                   }}
-                  className={`flex min-h-[64px] w-full items-center gap-3 px-4 py-2.5 text-start transition hover:bg-ink/[0.03] ${past ? "opacity-60" : ""}`}
+                  className={`flex min-h-[64px] w-full items-center gap-3 px-4 py-2.5 text-start transition hover:bg-ink/3 ${past ? "opacity-60" : ""}`}
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[16px] font-semibold text-ink">{t.place?.name ?? c.tripUntitled}</span>
@@ -114,7 +114,7 @@ export const Trip = ({ saved, update, c, lang, names }: { saved: Saved; update: 
                     </span>
                   </span>
                   {total > 0 && (
-                    <span className={`shrink-0 rounded-full px-2.5 py-1 text-[13px] font-semibold tabular-nums ${done === total ? "bg-[#E3EDDA] text-sprout" : "bg-ink/[0.06] text-ink/70"}`}>
+                    <span className={`shrink-0 rounded-full px-2.5 py-1 text-[13px] font-semibold tabular-nums ${done === total ? "bg-[#E3EDDA] text-sprout" : "bg-ink/6 text-ink/70"}`}>
                       {c.packedCount(done, total)}
                     </span>
                   )}
@@ -327,12 +327,12 @@ const TripEditor = ({
                   onClick={() => onChange({ checked: [] })}
                   aria-label={c.tripUncheck}
                   title={c.tripUncheck}
-                  className="grid h-9 w-9 place-items-center rounded-full text-ink/55 hover:bg-ink/[0.06] hover:text-ink"
+                  className="grid h-9 w-9 place-items-center rounded-full text-ink/55 hover:bg-ink/6 hover:text-ink"
                 >
                   <TbRotate aria-hidden />
                 </button>
               )}
-              <button type="button" onClick={copyList} className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[14px] font-semibold text-ink/70 hover:bg-ink/[0.06] hover:text-ink">
+              <button type="button" onClick={copyList} className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[14px] font-semibold text-ink/70 hover:bg-ink/6 hover:text-ink">
                 {copied ? <TbCheck aria-hidden /> : <TbCopy aria-hidden />}
                 {copied ? c.tripCopied : c.tripCopy}
               </button>
@@ -348,7 +348,7 @@ const TripEditor = ({
                     role="checkbox"
                     aria-checked={on}
                     onClick={() => toggle(p.kind)}
-                    className="flex min-h-[52px] w-full items-center gap-3 px-3.5 text-start transition hover:bg-ink/[0.03]"
+                    className="flex min-h-[52px] w-full items-center gap-3 px-3.5 text-start transition hover:bg-ink/3"
                   >
                     <span className={`grid h-[22px] w-[22px] shrink-0 place-items-center rounded-[7px] transition ${on ? "bg-sprout text-paper" : "border-2 border-ink/25"}`}>
                       {on && <TbCheck aria-hidden size={14} strokeWidth={3} />}

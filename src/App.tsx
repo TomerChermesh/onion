@@ -360,7 +360,7 @@ export const App = () => {
   const tint = TINT[Math.min((outfit?.count ?? 2) - 1, 3)];
 
   const button =
-    "inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-[15px] font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper disabled:opacity-50";
+    "inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-[15px] font-medium transition focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper disabled:opacity-50";
 
   const navItems: { id: Tab; label: string; icon: React.ReactNode }[] = [
     { id: "outfit", label: c.tabs.outfit, icon: <JeansIcon /> },
@@ -385,7 +385,7 @@ export const App = () => {
         <button
           type="button"
           onClick={() => go("outfit")}
-          className="flex items-center gap-4 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-copper"
+          className="flex items-center gap-4 rounded-xl focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-copper"
           aria-label="Onion"
         >
           <span className="md:hidden">
@@ -396,15 +396,15 @@ export const App = () => {
           </span>
           <span className="hidden text-[15px] text-ink/60 xl:inline">{c.tagline}</span>
         </button>
-        <nav aria-label="Onion" className="hidden rounded-full bg-ink/[0.06] p-1 md:flex">
+        <nav aria-label="Onion" className="hidden rounded-full bg-ink/6 p-1 md:flex">
           {navItems.map((n) => (
             <button
               key={n.id}
               type="button"
               onClick={() => go(n.id)}
               aria-current={tab === n.id ? "page" : undefined}
-              className={`inline-flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-full px-3 text-[15px] font-medium transition lg:px-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-copper ${
-                tab === n.id ? "bg-card text-ink shadow-sm" : "text-ink/60 hover:text-ink"
+              className={`inline-flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-full px-3 text-[15px] font-medium transition lg:px-4 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-copper ${
+                tab === n.id ? "bg-card text-ink shadow-xs" : "text-ink/60 hover:text-ink"
               }`}
             >
               {n.icon}
@@ -486,7 +486,7 @@ export const App = () => {
                   disabled={busy !== null}
                   aria-label={c.useLocation}
                   title={c.useLocation}
-                  className="grid h-10 w-10 place-items-center rounded-full bg-card text-[18px] text-ink shadow-sm hover:bg-white disabled:opacity-50"
+                  className="grid h-10 w-10 place-items-center rounded-full bg-card text-[18px] text-ink shadow-xs hover:bg-white disabled:opacity-50"
                 >
                   {busy === "locate" ? <TbLoader2 className="animate-spin" aria-hidden /> : <TbCurrentLocation aria-hidden />}
                 </button>
@@ -494,7 +494,7 @@ export const App = () => {
                   type="button"
                   onClick={importCalendar}
                   disabled={busy !== null}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-full bg-card px-3.5 text-[14px] font-semibold text-ink shadow-sm hover:bg-white disabled:opacity-50"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full bg-card px-3.5 text-[14px] font-semibold text-ink shadow-xs hover:bg-white disabled:opacity-50"
                 >
                   {busy === "calendar" ? <TbLoader2 className="animate-spin" aria-hidden /> : <TbCalendarEvent aria-hidden />}
                   {busy === "calendar" ? c.importing : c.fromCalShort}
@@ -627,7 +627,7 @@ export const App = () => {
       {/* Phone tab bar: floats clear of the screen edges and the home indicator, within thumb reach */}
       <nav
         aria-label="Onion"
-        className="fixed inset-x-4 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex rounded-[26px] border border-ink/10 bg-paper/90 px-1.5 py-1 shadow-[0_10px_30px_-12px_rgba(42,31,23,0.45)] backdrop-blur md:hidden"
+        className="fixed inset-x-4 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex rounded-[26px] border border-ink/10 bg-paper/90 px-1.5 py-1 shadow-[0_10px_30px_-12px_rgba(42,31,23,0.45)] backdrop-blur-sm md:hidden"
       >
         {navItems.map((n) => (
           <button

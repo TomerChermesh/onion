@@ -10,7 +10,7 @@ const dayName = (i: number, lang: Lang) =>
   new Intl.DateTimeFormat(lang === "he" ? "he-IL" : "en-US", { weekday: "short" }).format(new Date(2024, 0, 7 + i)).replace("יום ", "");
 
 const timeInput =
-  "h-11 w-[8.25rem] rounded-xl border border-ink/15 bg-card px-2 text-center text-[16px] tabular-nums text-ink outline-none focus:border-copper focus:ring-2 focus:ring-copper/25";
+  "h-11 w-33 rounded-xl border border-ink/15 bg-card px-2 text-center text-[16px] tabular-nums text-ink outline-hidden focus:border-copper focus:ring-2 focus:ring-copper/25";
 
 /**
  * The morning reminder's settings. Turning it on asks for notification permission and sends the
@@ -116,7 +116,7 @@ export const ReminderCard = ({
                   aria-pressed={on}
                   onClick={() => setR({ days: on ? r.days.filter((d) => d !== i) : [...r.days, i].sort() })}
                   className={`min-h-[44px] rounded-xl text-[15px] font-semibold transition ${
-                    on ? "bg-ink text-paper" : "bg-ink/[0.05] text-ink/60 hover:bg-ink/[0.08]"
+                    on ? "bg-ink text-paper" : "bg-ink/5 text-ink/60 hover:bg-ink/8"
                   }`}
                 >
                   {dayName(i, saved.lang)}
@@ -165,7 +165,7 @@ export const ReminderCard = ({
           type="button"
           onClick={test}
           disabled={busy !== null}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-ink/[0.06] px-4 text-[15px] font-semibold text-ink hover:bg-ink/[0.1]"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-ink/6 px-4 text-[15px] font-semibold text-ink hover:bg-ink/10"
         >
           {busy === "test" ? <TbLoader2 className="animate-spin" aria-hidden /> : <TbBellRinging aria-hidden />}
           {c.reminderTest}
