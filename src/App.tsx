@@ -473,7 +473,9 @@ export const App = () => {
               )}
             </section>
 
-            {outfit && <DayTimeline stops={withHours} feel={feel} climate={climate} modes={saved.modes} unit={unit} c={c} names={names} />}
+            {outfit && (
+              <DayTimeline stops={withHours} day={day} feel={feel} climate={climate} modes={saved.modes} style={saved.style} unit={unit} c={c} names={names} />
+            )}
 
             <div className="pt-6">
               <InstallCard c={c} />
