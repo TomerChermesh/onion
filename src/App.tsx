@@ -426,12 +426,12 @@ export const App = () => {
             </div>
 
             {nowHours && (
-              <div className="pt-3">
+              <div className="pt-5">
                 <Now day={day} hours={nowHours.hours} place={nowHours.place} unit={unit} c={c} lang={lang} />
               </div>
             )}
 
-            <section className="pt-3" aria-live="polite">
+            <section className="pt-5" aria-live="polite">
               {load.status === "error" && !outfit && (
                 <div className="rounded-2xl bg-card p-6 text-[17px] text-ink">
                   {c.loadError}{" "}

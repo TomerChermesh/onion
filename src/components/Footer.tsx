@@ -10,7 +10,7 @@ const link = "underline decoration-ink/25 underline-offset-4 hover:decoration-in
  */
 export const Footer = ({ c }: { c: Copy }) => (
   <footer className="mx-auto max-w-xl px-5 pb-6 pt-10 text-[13px] text-ink/55 sm:px-8 md:max-w-2xl">
-    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-ink/10 pt-5">
+    <div className="flex flex-col items-center gap-3 border-t border-ink/10 pt-5">
       <a
         href={COFFEE}
         target="_blank"
@@ -19,7 +19,7 @@ export const Footer = ({ c }: { c: Copy }) => (
       >
         <TbCoffee aria-hidden className="text-[17px]" /> {c.coffeeButton}
       </a>
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center">
         <span>
           {c.madeBy}{" "}
           <a href="https://tomerchermesh.com" target="_blank" rel="noopener noreferrer" className={`font-medium text-ink/80 ${link}`}>
