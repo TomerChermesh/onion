@@ -54,14 +54,10 @@ export const Answer = ({
     timer.current = setTimeout(() => setSaid(null), 5000);
   };
 
-  const lower = (s: string) => (c.dir === "ltr" ? s.charAt(0).toLowerCase() + s.slice(1) : s);
   const outer = [...outfit.layers].reverse();
-  const headline = outer.length
-    ? c.wearOver(cap(c.and(outer.map((l) => (c.dir === "ltr" ? names.inline(l) : names.item(l))))), c.dir === "ltr" ? names.inline(outfit.top) : names.item(outfit.top))
-    : c.wearBare(names.item(outfit.top));
+  // The headline is just how many layers to wear; the pictures show which
+  const headline = c.layerCount(outfit.layers.length + 1);
   const shoes = shoeKind(outfit.shoes, outfit.wetShoes);
-  const extras = outfit.extras.map((e) => lower(cap(c.extra[e])));
-  const subline = cap(c.and([lower(names.item(outfit.bottom)), lower(names.item(shoes)), ...extras]));
 
   const items = [
     ...outer.map((l) => ({ kind: l as string, label: names.item(l) })),
@@ -112,7 +108,6 @@ export const Answer = ({
       />
       <div className="relative px-4 pt-3.5 sm:px-6 sm:pt-6">
         <h1 className="text-balance text-[1.35rem] font-bold leading-[1.18] tracking-tight text-ink sm:text-[2rem]">{headline}</h1>
-        <p className="mt-0.5 text-[14px] leading-snug text-ink/70">{subline}</p>
 
         <ul
           className="mt-3 grid max-w-[calc(var(--c)*64px)] gap-1.5 grid-cols-[repeat(var(--c),minmax(0,1fr))] sm:max-w-[calc(var(--n)*96px)] sm:gap-3 sm:grid-cols-[repeat(var(--n),minmax(0,1fr))]"

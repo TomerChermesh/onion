@@ -7,6 +7,28 @@ import { SkyIcon } from "./SkyIcon";
 
 const SEVERITY: Sky[] = ["clear", "partly", "cloudy", "fog", "drizzle", "rain", "snow", "storm"];
 
+/** The numbers the forecast line shows; the share picture uses them too */
+export const nowSummary = (day: Day, hours: MergedHour[], place: string, c: Copy, lang: Lang) => {
+  const start = dayStart(day).getTime() / 1000;
+  const waking = hours.filter((h) => h.t >= start + 7 * 3600 && h.t < start + 22 * 3600);
+  const dayHours = waking.length ? waking : hours.filter((h) => h.t >= start && h.t < start + 86400);
+  if (!dayHours.length) return null;
+
+  const t = Date.now() / 1000;
+  const current = day === 0 ? hours.find((h) => h.t <= t && t < h.t + 3600) : undefined;
+  // Today's high and low run from now to midnight, so they always include the temperature shown
+  const rest = current ? hours.filter((h) => h.t >= current.t && h.t < start + 86400) : [];
+  const span = rest.length ? rest : dayHours;
+  const worst = dayHours.reduce((w, h) => (SEVERITY.indexOf(h.sky) > SEVERITY.indexOf(w.sky) ? h : w), dayHours[0]);
+  const shown = current ?? worst;
+  const hi = Math.max(...span.map((h) => h.temp));
+  const lo = Math.min(...span.map((h) => h.temp));
+  const pop = Math.round(Math.max(...dayHours.map((h) => h.pop)));
+  const when = day === 0 ? c.nowAt(place) : new Intl.DateTimeFormat(lang === "he" ? "he-IL" : "en-US", { weekday: "long", day: "numeric", month: "short" }).format(dayStart(day));
+  const iconT = current ? t : start + 13 * 3600;
+  return { current, shown, hi, lo, pop, when, iconT };
+};
+
 /**
  * The forecast up front, as a weather app would show it: for today the sky and temperature right
  * now where you are, for a later day that day's sky and high. The day's high and low sit at the end.
@@ -27,26 +49,13 @@ export const Now = ({
   c: Copy;
   lang: Lang;
 }) => {
-  const start = dayStart(day).getTime() / 1000;
-  const waking = hours.filter((h) => h.t >= start + 7 * 3600 && h.t < start + 22 * 3600);
-  const dayHours = waking.length ? waking : hours.filter((h) => h.t >= start && h.t < start + 86400);
-  if (!dayHours.length) return null;
-
-  const t = Date.now() / 1000;
-  const current = day === 0 ? hours.find((h) => h.t <= t && t < h.t + 3600) : undefined;
-  // Today's high and low run from now to midnight, so they always include the temperature shown
-  const rest = current ? hours.filter((h) => h.t >= current.t && h.t < start + 86400) : [];
-  const span = rest.length ? rest : dayHours;
-  const worst = dayHours.reduce((w, h) => (SEVERITY.indexOf(h.sky) > SEVERITY.indexOf(w.sky) ? h : w), dayHours[0]);
-  const shown = current ?? worst;
-  const hi = Math.max(...span.map((h) => h.temp));
-  const lo = Math.min(...span.map((h) => h.temp));
-  const pop = Math.round(Math.max(...dayHours.map((h) => h.pop)));
-  const when = day === 0 ? c.nowAt(place) : new Intl.DateTimeFormat(lang === "he" ? "he-IL" : "en-US", { weekday: "long", day: "numeric", month: "short" }).format(dayStart(day));
+  const sum = nowSummary(day, hours, place, c, lang);
+  if (!sum) return null;
+  const { current, shown, hi, lo, pop, when, iconT } = sum;
 
   return (
     <section aria-label={c.nowLabel} className="flex items-center gap-3 px-1">
-      <SkyIcon sky={shown.sky} t={current ? t : start + 13 * 3600} className="shrink-0 text-[42px] text-ink/80" />
+      <SkyIcon sky={shown.sky} t={iconT} className="shrink-0 text-[42px] text-ink/80" />
       <span className="shrink-0 text-[2.9rem] font-bold leading-none tracking-tight tabular-nums text-ink" dir="ltr">
         {deg(current ? current.temp : hi, unit)}
       </span>

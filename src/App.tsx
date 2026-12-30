@@ -11,7 +11,9 @@ import { AppConfig, ForecastResponse, SourceId } from "../shared/types";
 import { DayStrip, dayTitle } from "./components/Controls";
 import { Routine } from "./components/Routine";
 import { Answer } from "./components/Answer";
-import { Now } from "./components/Now";
+import { Now, nowSummary } from "./components/Now";
+import { ShareButton } from "./components/ShareButton";
+import type { ShareCard } from "./lib/shareCard";
 import type { SectionKey } from "./components/Settings";
 import { Trip } from "./components/Trip";
 import { DayTimeline } from "./components/DayTimeline";
@@ -55,7 +57,7 @@ import {
   Tab,
 } from "./lib/plan";
 import { localAdjust, recommend } from "./lib/recommend";
-import { namer, STYLE_COPY } from "./lib/styles";
+import { namer, shoeKind, STYLE_COPY } from "./lib/styles";
 
 const MAX_STOPS = 6;
 const pointKey = (s: { lat: number; lon: number }) => `${s.lat.toFixed(2)},${s.lon.toFixed(2)}`;
@@ -182,10 +184,28 @@ export const App = () => {
     [ordered, merged, day],
   );
   // The forecast for each stretch of the day, at the place you'll be
-  const withHours = useMemo(
-    () => exposuresFor(stops, (s) => merged.get(pointKey(s)), dayStart(day).getTime() / 1000),
-    [stops, merged, day],
-  );
+  // The clock, to the quarter hour, so today's advice keeps up as the day goes by
+  const [clock, setClock] = useState(() => Math.floor(Date.now() / 900000));
+  useEffect(() => {
+    const tick = () => setClock(Math.floor(Date.now() / 900000));
+    const id = setInterval(tick, 60000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, []);
+  const withHours = useMemo(() => {
+    const all = exposuresFor(stops, (s) => merged.get(pointKey(s)), dayStart(day).getTime() / 1000);
+    if (day !== 0) return all;
+    // Today counts only what's still ahead: no sunglasses for an evening that's already dark.
+    // Once the plan is over, the last hour of it stands in for the rest of the night.
+    const now = (clock * 900000) / 1000;
+    const ahead = all.map((e) => ({ ...e, hours: e.hours.filter((h) => h.t + 3600 > now) })).filter((e) => e.hours.length);
+    if (ahead.length) return ahead;
+    const last = all.at(-1);
+    return last ? [{ ...last, hours: last.hours.slice(-1) }] : all;
+  }, [stops, merged, day, clock]);
 
   // What people at these places are used to, from the past week there
   const baseline = useMemo(() => {
@@ -212,6 +232,28 @@ export const App = () => {
     const hours = merged.get(pointKey(here));
     return hours?.length ? { hours, place: here.name } : null;
   }, [stops, merged, day]);
+
+  /** What the share picture shows: the forecast line and the outfit board, without the rest */
+  const shareCard = (): ShareCard | null => {
+    if (!outfit || !nowHours) return null;
+    const sum = nowSummary(day, nowHours.hours, nowHours.place, c, lang);
+    if (!sum) return null;
+    return {
+      dir: c.dir,
+      place: nowHours.place,
+      when: day === 0 ? `${nowHours.place} · ${new Intl.DateTimeFormat(lang === "he" ? "he-IL" : "en-US", { weekday: "long", day: "numeric", month: "short" }).format(dayStart(0))}` : `${nowHours.place} · ${sum.when}`,
+      temp: deg(sum.current ? sum.current.temp : sum.hi, unit),
+      sky: sum.shown.sky,
+      skyName: c.skyNames[sum.shown.sky],
+      iconT: sum.iconT,
+      hi: deg(sum.hi, unit),
+      lo: deg(sum.lo, unit),
+      headline: c.layerCount(outfit.layers.length + 1),
+      items: [...[...outfit.layers].reverse(), outfit.top, outfit.bottom, shoeKind(outfit.shoes, outfit.wetShoes), ...outfit.extras],
+      style: saved.style,
+      tagline: c.shareTagline,
+    };
+  };
 
   const notes = useMemo(() => {
     const list: string[] = [];
@@ -404,6 +446,8 @@ export const App = () => {
           </span>
           <span className="hidden text-[15px] text-ink/60 xl:inline">{c.tagline}</span>
         </button>
+        <div className="flex items-center gap-2">
+        {tab === "outfit" && outfit && nowHours && <ShareButton card={shareCard} c={c} />}
         <nav aria-label="Onion" className="hidden rounded-full bg-ink/6 p-1 md:flex">
           {navItems.map((n) => (
             <button
@@ -420,6 +464,7 @@ export const App = () => {
             </button>
           ))}
         </nav>
+        </div>
       </header>
 
       <main className="mx-auto max-w-6xl px-5 sm:px-8">

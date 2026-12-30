@@ -42,10 +42,11 @@
 
 ## Features
 
-- **👕 An outfit, not a forecast:** sleeves, layers, bottoms, shoes and extras (umbrella, sunglasses, cap, sunscreen, scarf, beanie), laid out as a flat-lay and written out in one sentence. Items drop into place when the answer changes.
+- **👕 An outfit, not a forecast:** sleeves, layers, bottoms, shoes and extras (umbrella, sunglasses, cap, sunscreen, scarf, beanie), laid out as a flat-lay under a headline that just says how many layers. For today it only counts the hours still ahead, so an evening has no sunglasses. Items drop into place when the answer changes.
 - **🧅 Layers you can take off:** the warmest hour decides what goes underneath and the coldest hour decides what goes on top. When the gap is wide, Onion says so and tells you when each extreme hits.
 - **👆 Tap an item:** it wiggles, the onion looks at it and says in a speech bubble why it's on the board ("Raincoat: rain up to 48% and gusts up to 46 km/h around 19:00"). The onion's eyes also follow your cursor or finger, and glance along as you scroll.
 - **🧥 Clothing styles:** Casual, Sporty, Smart, Retro or Outdoor. The advice stays the same; the style changes what each item looks like and what it's called (a hoodie, a track jacket, a sweater, a knit sweater or a fleece). Pick one in Settings, or tap **Change** on the outfit board.
+- **📤 Share:** one tap shares a picture of the forecast where you are and what to wear, with a link to the app. Where pictures can't be shared, the picture is saved and the link copied.
 - **🕐 Through the day:** the rest of the day in up to six slots across the screen, each with the hour, sky, temperature, chance of rain and the outer layer you have on then. Where that piece changes it's highlighted.
 - **📍 A plan with places and times:** up to six stops a day, on any day of the coming week. Each one is forecast at its own location, so a morning in Tel Aviv and an evening in Jerusalem are dressed for separately.
 - **📅 Google Calendar:** connect once in Settings, then sync from the Plan tab. Timed events with a location become stops for the day you picked; events are read in the browser and never stored. Google asks to confirm once per visit, because Onion keeps no long-lived token.
