@@ -39,11 +39,3 @@ export const Logo = ({ compact = false, light = false }: { compact?: boolean; li
     <span className={`${compact ? "text-[1.4rem]" : "text-[1.7rem]"} font-bold leading-none tracking-tight ${light ? "text-paper" : "text-ink"}`}>onion</span>
   </span>
 );
-
-/** The Outfit tab's icon: a pair of jeans, in the line style of the other tab icons */
-export const JeansIcon = (props: { className?: string }) => (
-  <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
-    <path d="M6 3h12l1.2 17.4a.6.6 0 0 1-.6.6h-4.2a.6.6 0 0 1-.6-.5L12 10.8l-1.8 9.7a.6.6 0 0 1-.6.5H5.4a.6.6 0 0 1-.6-.6z" />
-    <path d="M5.8 6.5h12.4M12 6.5v4.3" />
-  </svg>
-);
