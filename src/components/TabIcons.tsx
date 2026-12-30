@@ -24,31 +24,28 @@ export const OutfitArt = () => (
   </Art>
 );
 
-/** A folded map with a dotted route to an onion-topped pin */
+/** A winding road from a green start to an onion-red pin */
 export const PlanArt = () => (
   <Art>
-    <path d="M4 8.5 11 5.5v20l-7 3z" fill="#E9B66B"/>
-    <path d="M11 5.5 21 8.5v20l-10-3z" fill="#F7DDA6"/>
-    <path d="M21 8.5 28 5.5v20l-7 3z" fill="#E9B66B"/>
-    <path d="M7 23.5c3-.5 4.5-2.5 7-3.5s5-.5 7.5-3" fill="none" stroke="#C8782F" strokeWidth="1.5" strokeLinecap="round" strokeDasharray="1.6 2"/>
-    <circle cx="7" cy="23.5" r="1.4" fill="#C8782F"/>
-    <path d="M22 19.5c-3.4-3.9-4.4-5.9-4.4-7.9a4.4 4.4 0 0 1 8.8 0c0 2-1 4-4.4 7.9z" fill="#9B3354"/>
-    <circle cx="22" cy="11.6" r="1.7" fill="#F4CE87"/>
-    <path d="M22 7.3c-.6-1.6-1.8-2.2-3-2 .9.7 1.9 1.3 3 2zM22 7.3c.6-1.8 2-2.4 3.2-2.2-1 .8-2 1.5-3.2 2.2z" fill="#5E8C3A"/>
+    <path d="M8 27c0-6 16-5.5 16-12.5 0-4.4-5.6-5-5.6-8" fill="none" stroke="#C8782F" strokeWidth="5.2" strokeLinecap="round"/>
+    <path d="M8 27c0-6 16-5.5 16-12.5 0-4.4-5.6-5-5.6-8" fill="none" stroke="#FBE3B4" strokeWidth="1.2" strokeLinecap="round" strokeDasharray="1.8 2.2"/>
+    <circle cx="8" cy="27" r="3" fill="#5E8C3A"/>
+    <circle cx="8" cy="27" r="1.2" fill="#FBE3B4"/>
+    <path d="M18.4 11.5c-2.9-3.3-3.7-5-3.7-6.6a3.7 3.7 0 0 1 7.4 0c0 1.6-.8 3.3-3.7 6.6z" fill="#9B3354"/>
+    <circle cx="18.4" cy="4.9" r="1.4" fill="#F4CE87"/>
   </Art>
 );
 
-/** A backpack with a red-onion flap */
+/** A rolling suitcase with a red onion sticker */
 export const TripArt = () => (
   <Art>
-    <path d="M12.5 7.5V6a3.5 3.5 0 0 1 7 0v1.5" fill="none" stroke="#6E1F3B" strokeWidth="1.8" strokeLinecap="round"/>
-    <rect x="5.5" y="12.5" width="3" height="11" rx="1.5" fill="#A9612A"/>
-    <rect x="23.5" y="12.5" width="3" height="11" rx="1.5" fill="#A9612A"/>
-    <rect x="7" y="7.5" width="18" height="21" rx="6" fill="#C8782F"/>
-    <path d="M7 13.5a6 6 0 0 1 6-6h6a6 6 0 0 1 6 6v1.2c-2.6 1.3-5.6 2-9 2s-6.4-.7-9-2z" fill="#9B3354"/>
-    <rect x="14.6" y="14.2" width="2.8" height="3.6" rx=".8" fill="#F4CE87"/>
-    <rect x="10" y="19.5" width="12" height="7" rx="3" fill="#E3A453"/>
-    <path d="M12.5 22h7" stroke="#C8782F" strokeWidth="1.1" strokeLinecap="round"/>
+    <path d="M13 11V4.5h6V11" fill="none" stroke="#6E1F3B" strokeWidth="1.8" strokeLinejoin="round"/>
+    <circle cx="12" cy="28" r="1.5" fill="#2A1F17"/>
+    <circle cx="20" cy="28" r="1.5" fill="#2A1F17"/>
+    <rect x="7.5" y="10.5" width="17" height="17" rx="4.5" fill="#C8782F"/>
+    <path d="M11.5 13v12M16 13v12M20.5 13v12" stroke="#E3A453" strokeWidth="1.5" strokeLinecap="round"/>
+    <circle cx="20.5" cy="22.5" r="3" fill="#9B3354"/>
+    <path d="M20.5 20.3c.9 1.4 1.8 2 1.8 3a1.8 1.8 0 0 1-3.6 0c0-1 .9-1.6 1.8-3z" fill="#F4CE87"/>
   </Art>
 );
 
