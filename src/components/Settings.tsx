@@ -1,14 +1,7 @@
 import { useEffect, useState } from "react";
-import { TbBell, TbCalendarEvent, TbCheck, TbChevronLeft, TbChevronRight, TbCurrentLocation, TbHanger, TbLoader2, TbRefresh, TbTemperature, TbTrashX } from "react-icons/tb";
+import { TbCalendarEvent, TbCheck, TbChevronLeft, TbChevronRight, TbCurrentLocation, TbLoader2, TbRefresh, TbTrashX } from "react-icons/tb";
+import { SETTINGS_ART } from "./SettingsIcons";
 import { STYLE_COPY } from "../lib/styles";
-import { Mode } from "../lib/plan";
-import { MODE_ICONS } from "./ModePicker";
-
-const ModeIcon = ({ mode }: { mode: Mode }) => {
-  const Icon = MODE_ICONS[mode];
-  return <Icon aria-hidden />;
-};
-const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 import { ALL_SOURCES, REGIONAL_SOURCES, SourceId } from "../../shared/types";
 import { Copy, SOURCE_LINKS, SOURCE_NAMES } from "../lib/i18n";
 import { Lang, Place, Saved, Unit } from "../lib/plan";
@@ -21,7 +14,8 @@ import { PlaceSearch } from "./PlaceSearch";
 import { IosSteps, useInstall } from "./Install";
 import { StylePicker } from "./StylePicker";
 
-export type SectionKey = "reminder" | "feel" | "mode" | "style" | "place" | "sources" | "units" | "calendar" | "install" | "data" | "about";
+export type SectionKey = "reminder" | "feel" | "mode" | "style" | "place" | "sources" | "calendar" | "install" | "data" | "about";
+
 
 type GeoState = "granted" | "denied" | "prompt" | "unsupported";
 
@@ -96,13 +90,19 @@ export const Settings = ({
   const r = saved.reminder;
   const dayShort = (i: number) =>
     new Intl.DateTimeFormat(saved.lang === "he" ? "he-IL" : "en-US", { weekday: "short" }).format(new Date(2024, 0, 7 + i)).replace("יום ", "");
-  const reminderValue = !r.on ? c.off : r.days.length === 7 ? r.at : `${c.and(r.days.map(dayShort))} · ${r.at}`;
+  // A run of days reads as a range: "Sun–Thu" rather than every day listed
+  const days = [...r.days].sort((a, b) => a - b);
+  const run = days.length > 2 && days.every((d, i) => !i || d === days[i - 1] + 1);
+  const dayText = run ? `${dayShort(days[0])}–${dayShort(days[days.length - 1])}` : c.and(days.map(dayShort));
+  const reminderValue = !r.on ? c.off : r.days.length === 7 ? r.at : `${dayText} · ${r.at}`;
+  // One or two words: the first two ways, then how many more
+  const modesValue = saved.modes.length <= 2 ? saved.modes.map((m) => c.modeShort[m]).join(" · ") : c.modesMore(c.modeShort[saved.modes[0]], saved.modes.length - 1);
   const activeSources = available.filter((id) => !saved.sourcesOff.includes(id)).length;
-  const sections: Record<SectionKey, { title: string; value?: string; icon?: React.ReactNode; tint?: string; body: React.ReactNode }> = {
-    reminder: { title: c.reminderTitle, value: reminderValue, icon: <TbBell aria-hidden />, tint: "bg-[#F7E0C8] text-[#A8611F]", body: (
+  const sections: Record<SectionKey, { title: string; value?: string; icon?: React.ReactNode; body: React.ReactNode }> = {
+    reminder: { title: c.reminderTitle, value: reminderValue, icon: SETTINGS_ART.reminder, body: (
         <ReminderCard saved={saved} update={update} vapidKey={vapidKey} c={c} />
     ) },
-    feel: { title: c.feelTitle, value: c.feel[saved.feel], icon: <TbTemperature aria-hidden />, tint: "bg-[#DCE8F4] text-[#2C4F73]", body: (
+    feel: { title: c.feelTitle, value: c.feel[saved.feel], icon: SETTINGS_ART.feel, body: (
         <div className="pb-6">
           <p className="mt-0.5 text-[15px] leading-snug text-ink/60">{c.feelHint}</p>
           <div className="mt-4">
@@ -110,7 +110,7 @@ export const Settings = ({
           </div>
         </div>
     ) },
-    mode: { title: c.modeTitle, value: cap(c.and(saved.modes.map((m) => c.modeNames[m]))), icon: <ModeIcon mode={saved.modes[0] ?? "walk"} />, tint: "bg-ink/[0.07] text-ink/75", body: (
+    mode: { title: c.modeTitle, value: modesValue, icon: SETTINGS_ART.mode, body: (
         <div className="pb-6">
           <p className="mt-0.5 text-[15px] leading-snug text-ink/60">{c.modeHint}</p>
           <div className="mt-4">
@@ -118,13 +118,13 @@ export const Settings = ({
           </div>
         </div>
     ) },
-    style: { title: c.styleTitle, value: STYLE_COPY[saved.lang][saved.style].name, icon: <TbHanger aria-hidden />, tint: "bg-[#E3EDDA] text-sprout", body: (
+    style: { title: c.styleTitle, value: STYLE_COPY[saved.lang][saved.style].name, icon: SETTINGS_ART.style, body: (
       <>
         <p className="mt-0.5 text-[15px] leading-snug text-ink/60">{c.styleHint}</p>
         <StylePicker value={saved.style} lang={saved.lang} label={c.styleTitle} onChange={(style) => update({ style })} />
       </>
     ) },
-    place: { title: c.locationTitle, value: saved.home?.name, body: (
+    place: { title: c.locationTitle, value: saved.home?.name, icon: SETTINGS_ART.place, body: (
       <>
         <div className="py-5">
           <div className="text-[17px] font-medium text-ink">{c.homeLabel}</div>
@@ -152,7 +152,7 @@ export const Settings = ({
         </Row>
       </>
     ) },
-    sources: { title: c.sourcesTitle, value: c.activeCount(activeSources), body: (
+    sources: { title: c.sourcesTitle, value: c.activeCount(activeSources), icon: SETTINGS_ART.sources, body: (
       <>
         <p className="mt-0.5 text-[15px] leading-snug text-ink/60">{c.sourcesHint}</p>
         <div className="divide-y divide-ink/10">
@@ -191,33 +191,7 @@ export const Settings = ({
         <div className="pb-2" />
       </>
     ) },
-    units: { title: `${c.unitsLabel} · ${c.langLabel}`, value: `${saved.unit === "c" ? "°C" : "°F"} · ${saved.lang === "he" ? "עברית" : "English"}`, body: (
-      <>
-        <Row title={c.unitsLabel}>
-          <Choice<Unit>
-            label={c.unitsLabel}
-            value={saved.unit}
-            onChange={(unit) => update({ unit })}
-            options={[
-              { value: "c", label: "°C", dir: "ltr" },
-              { value: "f", label: "°F", dir: "ltr" },
-            ]}
-          />
-        </Row>
-        <Row title={c.langLabel}>
-          <Choice<Lang>
-            label={c.langLabel}
-            value={saved.lang}
-            onChange={(lang) => update({ lang })}
-            options={[
-              { value: "he", label: "עב", lang: "he" },
-              { value: "en", label: "EN", lang: "en" },
-            ]}
-          />
-        </Row>
-      </>
-    ) },
-    calendar: { title: c.calTitle, value: saved.calendarLinked ? c.calConnected : undefined, body: (
+    calendar: { title: c.calTitle, value: saved.calendarLinked ? c.calConnected : undefined, icon: SETTINGS_ART.calendar, body: (
       <>
         <Row title={saved.calendarLinked ? c.calConnected : c.calNotConnected} hint={calendarReady ? c.calHow : c.calNotSet}>
           <div className="flex flex-wrap gap-2">
@@ -251,7 +225,7 @@ export const Settings = ({
         </Row>
       </>
     ) },
-    install: { title: c.installTitle, value: install.mode === "installed" ? c.installedShort : undefined, body: (
+    install: { title: c.installTitle, value: install.mode === "installed" ? c.installedShort : undefined, icon: SETTINGS_ART.install, body: (
       <>
         {install.mode === "installed" ? (
           <Row title={c.installedTitle} hint={c.installedHint}>
@@ -277,8 +251,8 @@ export const Settings = ({
         {iosSteps && <IosSteps c={c} android={install.mode === "android"} onClose={() => setIosSteps(false)} />}
       </>
     ) },
-    about: { title: c.aboutTitle, body: <About c={c} /> },
-    data: { title: c.dataTitle, body: (
+    about: { title: c.aboutTitle, icon: SETTINGS_ART.about, body: <About c={c} /> },
+    data: { title: c.dataTitle, icon: SETTINGS_ART.data, body: (
       <>
         <Row title={c.clearData} hint={c.dataHint}>
           <button
@@ -292,9 +266,10 @@ export const Settings = ({
       </>
     ) },
   };
-  const groups: { title: string; keys: (SectionKey | "how" | "rate")[] }[] = [
+  type Key = SectionKey | "how" | "rate" | "units" | "lang";
+  const groups: { title: string; keys: Key[] }[] = [
     { title: c.groupYou, keys: ["reminder", "feel", "mode", "style"] },
-    { title: c.groupForecast, keys: ["place", "sources", "units"] },
+    { title: c.groupForecast, keys: ["place", "sources", "units", "lang"] },
     { title: c.groupMore, keys: ["calendar", "install", "how", "rate", "about", "data"] },
   ];
   const chevron = <TbChevronLeft aria-hidden className="shrink-0 text-ink/35 ltr:rotate-180" />;
@@ -322,22 +297,60 @@ export const Settings = ({
     <div className="mx-auto max-w-2xl pb-8 pt-4 sm:pt-8">
       <h1 className="text-[1.9rem] font-bold leading-tight tracking-tight text-ink">{c.settingsTitle}</h1>
       {groups.map((g) => (
-        <section key={g.title} className="mt-5">
-          <h2 className="mb-1.5 px-1.5 text-[13px] font-semibold text-ink/60">{g.title}</h2>
-          <ul className="overflow-hidden rounded-[20px] bg-card shadow-[0_1px_0_rgba(42,31,23,0.06)]">
+        <section key={g.title} className="mt-6">
+          <h2 className="mb-2 px-2 text-[13px] font-semibold tracking-wide text-ink/55">{g.title}</h2>
+          <ul className="overflow-hidden rounded-[22px] bg-card shadow-[0_1px_2px_rgba(42,31,23,0.06),inset_0_0_0_1px_rgba(42,31,23,0.04)]">
             {g.keys.map((k, i) => {
-              const sec = k === "how" ? { title: c.tabs.how } : k === "rate" ? { title: c.rateOnion } : sections[k];
-              const icon = "icon" in sec ? sec.icon : undefined;
+              const border = i ? "border-t border-ink/[0.07]" : "";
+              const tile = (icon: React.ReactNode) => (
+                <span className="grid h-[36px] w-[36px] shrink-0 place-items-center rounded-[12px] bg-ink/[0.045] text-[27px]">{icon}</span>
+              );
+              // Degrees and language are a tap away, so they switch right in the row
+              if (k === "units" || k === "lang")
+                return (
+                  <li key={k} className={`flex min-h-[58px] items-center gap-3 px-4 ${border}`}>
+                    {k === "units" ? tile(SETTINGS_ART.units) : tile(SETTINGS_ART.lang)}
+                    <span className="min-w-0 flex-1 text-[16px] font-medium text-ink">{k === "units" ? c.unitsLabel : c.langLabel}</span>
+                    {k === "units" ? (
+                      <Choice<Unit>
+                        small
+                        label={c.unitsLabel}
+                        value={saved.unit}
+                        onChange={(unit) => update({ unit })}
+                        options={[
+                          { value: "c", label: "°C", dir: "ltr" },
+                          { value: "f", label: "°F", dir: "ltr" },
+                        ]}
+                      />
+                    ) : (
+                      <Choice<Lang>
+                        small
+                        label={c.langLabel}
+                        value={saved.lang}
+                        onChange={(lang) => update({ lang })}
+                        options={[
+                          { value: "he", label: "עברית", lang: "he" },
+                          { value: "en", label: "English", lang: "en" },
+                        ]}
+                      />
+                    )}
+                  </li>
+                );
+              const sec =
+                k === "how"
+                  ? { title: c.tabs.how, icon: SETTINGS_ART.how }
+                  : k === "rate"
+                    ? { title: c.rateOnion, icon: SETTINGS_ART.rate }
+                    : sections[k];
               const value = "value" in sec ? sec.value : undefined;
-              const tint = "tint" in sec ? sec.tint : undefined;
               return (
-                <li key={k} className={i ? "border-t border-ink/[0.07]" : ""}>
+                <li key={k} className={border}>
                   <button
                     type="button"
                     onClick={() => (k === "how" ? onHow() : k === "rate" ? onRate() : onOpen(k))}
-                    className="flex min-h-[54px] w-full items-center gap-3 px-4 text-start transition hover:bg-ink/3 focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-copper"
+                    className="flex min-h-[58px] w-full items-center gap-3 px-4 text-start transition hover:bg-ink/3 focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-copper"
                   >
-                    {icon && <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-[10px] text-[17px] ${tint}`}>{icon}</span>}
+                    {sec.icon && tile(sec.icon)}
                     <span className="min-w-0 flex-1 text-[16px] font-medium text-ink">{sec.title}</span>
                     {value && <span className="max-w-[45%] truncate text-[15px] text-ink/55">{value}</span>}
                     {chevron}
