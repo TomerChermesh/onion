@@ -40,13 +40,10 @@ export const Logo = ({ compact = false, light = false }: { compact?: boolean; li
   </span>
 );
 
-/** The Outfit tab's icon: the hooded onion, drawn in the line style of the other tab icons */
-export const HoodieIcon = (props: { className?: string }) => (
+/** The Outfit tab's icon: a pair of jeans, in the line style of the other tab icons */
+export const JeansIcon = (props: { className?: string }) => (
   <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
-    <path d="M4.5 21v-6c0-4.6 3.4-8.2 7.5-8.2s7.5 3.6 7.5 8.2v6" />
-    <path d="M12 9.6c-2.3 1.8-3.6 3.9-3.6 6.1a3.6 3.6 0 0 0 7.2 0c0-2.2-1.3-4.3-3.6-6.1z" />
-    <path d="M12 6.8V5M12 5c.5-1.2 1.6-1.8 2.9-1.8-.3 1.3-1.4 2-2.9 1.8z" />
-    <circle cx="10.7" cy="15.3" r=".75" fill="currentColor" stroke="none" />
-    <circle cx="13.3" cy="15.3" r=".75" fill="currentColor" stroke="none" />
+    <path d="M6 3h12l1.2 17.4a.6.6 0 0 1-.6.6h-4.2a.6.6 0 0 1-.6-.5L12 10.8l-1.8 9.7a.6.6 0 0 1-.6.5H5.4a.6.6 0 0 1-.6-.6z" />
+    <path d="M5.8 6.5h12.4M12 6.5v4.3" />
   </svg>
 );
