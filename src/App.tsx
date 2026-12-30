@@ -23,7 +23,7 @@ import { Footer } from "./components/Footer";
 import { InstallCard } from "./components/Install";
 import { GarmentDefs } from "./components/Garments";
 import { How } from "./components/How";
-import { HoodieIcon, Logo } from "./components/OnionMark";
+import { JeansIcon, Logo } from "./components/OnionMark";
 import { Onboarding } from "./components/Onboarding";
 import { Settings } from "./components/Settings";
 import { StopRow } from "./components/StopRow";
@@ -363,7 +363,7 @@ export const App = () => {
     "inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-[15px] font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper disabled:opacity-50";
 
   const navItems: { id: Tab; label: string; icon: React.ReactNode }[] = [
-    { id: "outfit", label: c.tabs.outfit, icon: <HoodieIcon /> },
+    { id: "outfit", label: c.tabs.outfit, icon: <JeansIcon /> },
     { id: "plan", label: c.tabs.plan, icon: <TbRoute aria-hidden /> },
     { id: "trip", label: c.tabs.trip, icon: <TbBackpack aria-hidden /> },
     { id: "settings", label: c.tabs.settings, icon: <TbSettings aria-hidden /> },
