@@ -1,5 +1,5 @@
 // Morning reminders. The browser sends its push subscription, a schedule and a stripped-down copy of
-// the plan (coordinates on the ~1 km grid, times, indoors/outdoors, how you travel; no place names).
+// the plan (coordinates on the ~1 km grid, times and how you get around; no place names).
 // A cron Worker calls /api/reminder/tick every few minutes and whoever is due gets that day's advice.
 
 import { mergePoint, MergedHour } from "../src/lib/aggregate";
@@ -18,14 +18,12 @@ interface PlanStop {
   lon: number;
   from: string;
   to: string;
-  indoor?: boolean;
-  mode?: Mode;
 }
 
 export interface ReminderPlan {
   week: PlanStop[][];
   dated: Record<string, PlanStop[]>;
-  mode: Mode;
+  modes: Mode[];
   feel: Feel;
   lang: Lang;
   unit: Unit;
@@ -53,16 +51,17 @@ interface Row {
   last_sent: string | null;
 }
 
-const MODES: Mode[] = ["walk", "transit", "bike", "car"];
+const MODES: Mode[] = ["walk", "transit", "bike", "motorbike", "car"];
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 const isDay = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 6;
 const coord = (v: unknown, limit: number) => typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= limit;
 
 const cleanStops = (raw: unknown): PlanStop[] | null => {
-  if (!Array.isArray(raw) || raw.length > 6) return null;
+  // Calendar events can split a stop in two, so a day holds a few more than the six you can add
+  if (!Array.isArray(raw) || raw.length > 12) return null;
   const out: PlanStop[] = [];
   for (const s of raw) {
-    const { lat, lon, from, to, indoor, mode } = (s ?? {}) as Record<string, unknown>;
+    const { lat, lon, from, to } = (s ?? {}) as Record<string, unknown>;
     if (!coord(lat, 90) || !coord(lon, 180) || typeof from !== "string" || typeof to !== "string") return null;
     if (!HHMM.test(from) || !HHMM.test(to)) return null;
     out.push({
@@ -70,11 +69,15 @@ const cleanStops = (raw: unknown): PlanStop[] | null => {
       lon: round(lon as number, 2),
       from,
       to,
-      indoor: indoor === true || undefined,
-      mode: MODES.includes(mode as Mode) ? (mode as Mode) : undefined,
     });
   }
   return out;
+};
+
+/** Older apps sent a single way of getting around */
+const modesOf = (p: Record<string, unknown>): Mode[] => {
+  const list = (Array.isArray(p.modes) ? p.modes : [p.mode]).filter((m): m is Mode => MODES.includes(m as Mode));
+  return list.length ? [...new Set(list)] : ["walk"];
 };
 
 export const cleanPlan = (raw: unknown): ReminderPlan | null => {
@@ -91,7 +94,7 @@ export const cleanPlan = (raw: unknown): ReminderPlan | null => {
   return {
     week: week as PlanStop[][],
     dated,
-    mode: MODES.includes(p.mode as Mode) ? (p.mode as Mode) : "walk",
+    modes: modesOf(p),
     feel: p.feel === "cold" || p.feel === "warm" ? p.feel : "normal",
     lang: p.lang === "he" ? "he" : "en",
     unit: p.unit === "f" ? "f" : "c",
@@ -169,11 +172,11 @@ export const adviceFor = async (plan: ReminderPlan, tz: string, env: Env, t = Da
   const points = await loadPoints(unique, plan.sourcesOff, env);
   const merged = new Map<string, MergedHour[]>(points.map((p) => [key(p), mergePoint(p)]));
   const stops: Stop[] = today.map((s, i) => ({ id: String(i), name: "", detail: "", ...s }));
-  const exposures = exposuresFor(stops, (s) => merged.get(key(s)), now.midnight, plan.mode);
+  const exposures = exposuresFor(stops, (s) => merged.get(key(s)), now.midnight);
 
   const baselines = points.map((p) => p.baseline).filter((b): b is number => b != null);
   const baseline = baselines.length ? baselines.reduce((a, b) => a + b, 0) / baselines.length : null;
-  const outfit = recommend(exposures, plan.feel, plan.localClimate ? localAdjust(baseline) : 0);
+  const outfit = recommend(exposures, plan.feel, plan.localClimate ? localAdjust(baseline) : 0, plan.modes ?? modesOf(plan as unknown as Record<string, unknown>));
   if (!outfit) return null;
 
   const c = COPY[plan.lang];

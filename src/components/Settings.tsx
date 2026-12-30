@@ -8,6 +8,7 @@ const ModeIcon = ({ mode }: { mode: Mode }) => {
   const Icon = MODE_ICONS[mode];
   return <Icon aria-hidden />;
 };
+const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 import { ALL_SOURCES, REGIONAL_SOURCES, SourceId } from "../../shared/types";
 import { Copy, SOURCE_LINKS, SOURCE_NAMES } from "../lib/i18n";
 import { Lang, Place, Saved, Unit } from "../lib/plan";
@@ -109,11 +110,11 @@ export const Settings = ({
           </div>
         </div>
     ) },
-    mode: { title: c.modeTitle, value: c.modeNames[saved.mode], icon: <ModeIcon mode={saved.mode} />, tint: "bg-ink/[0.07] text-ink/75", body: (
+    mode: { title: c.modeTitle, value: cap(c.and(saved.modes.map((m) => c.modeNames[m]))), icon: <ModeIcon mode={saved.modes[0] ?? "walk"} />, tint: "bg-ink/[0.07] text-ink/75", body: (
         <div className="pb-6">
           <p className="mt-0.5 text-[15px] leading-snug text-ink/60">{c.modeHint}</p>
           <div className="mt-4">
-            <ModePicker value={saved.mode} onChange={(m) => update({ mode: m })} c={c} />
+            <ModePicker value={saved.modes} onChange={(modes) => update({ modes })} c={c} />
           </div>
         </div>
     ) },

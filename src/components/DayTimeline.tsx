@@ -2,7 +2,7 @@ import { useState } from "react";
 import { TbArrowBarToDown, TbArrowBarUp, TbDroplet, TbUmbrella, TbWind } from "react-icons/tb";
 import { MergedHour } from "../lib/aggregate";
 import { Copy, deg, windFmt } from "../lib/i18n";
-import { Feel, fmtHour, Unit } from "../lib/plan";
+import { Feel, fmtHour, Mode, Unit } from "../lib/plan";
 import { Exposure } from "../lib/exposure";
 import { Layer, recommend } from "../lib/recommend";
 import { SkyIcon } from "./SkyIcon";
@@ -15,8 +15,7 @@ interface Segment {
 }
 
 // Long stops are cut into stretches of about four hours, so a whole day in one place
-// still shows when the layers go on and come off. Stops can overlap (a calendar event inside
-// a day at home), so the stretches are put back in time order.
+// still shows when the layers go on and come off. The stretches are put in time order.
 const segmentsOf = (stops: Exposure[]): Segment[] =>
   stops
     .flatMap((s) => {
@@ -35,6 +34,7 @@ export const DayTimeline = ({
   stops,
   feel,
   climate,
+  modes,
   unit,
   c,
   names,
@@ -42,6 +42,7 @@ export const DayTimeline = ({
   stops: Exposure[];
   feel: Feel;
   climate: number;
+  modes: Mode[];
   unit: Unit;
   c: Copy;
   names: Namer;
@@ -52,15 +53,13 @@ export const DayTimeline = ({
 
   // Layers only come off from the outside and go back on in the same order,
   // so each stretch wears the first N of the day's layers
-  const dayLayers = recommend(stops, feel, climate)?.layers ?? [];
+  const dayLayers = recommend(stops, feel, climate, modes)?.layers ?? [];
   let prev: Layer[] | null = null;
   let prevWet = false;
 
   const rows = segments.map((seg) => {
-    const o = recommend([{ name: seg.stop, hours: seg.hours, mode: seg.ex.mode }], feel, climate)!;
-    // A short drive isn't worth changing for: keep on whatever you had
-    const worn =
-      seg.ex.mode === "car" && prev !== null ? prev : dayLayers.slice(0, Math.min(o.layers.length, dayLayers.length));
+    const o = recommend([{ name: seg.stop, hours: seg.hours }], feel, climate, modes)!;
+    const worn = dayLayers.slice(0, Math.min(o.layers.length, dayLayers.length));
     const feels = seg.hours.map((h) => h.feels);
     const sky = seg.hours.reduce((worst, h) => (SEVERITY.indexOf(h.sky) > SEVERITY.indexOf(worst.sky) ? h : worst), seg.hours[0]);
     const wet = o.extras.includes("umbrella");
@@ -132,7 +131,7 @@ export const DayTimeline = ({
               return (
                 <li key={`${seg.stop}-${seg.hours[0].t}`} className="flex min-h-[46px] items-center gap-3 rounded-2xl bg-card px-3.5 py-1.5 shadow-[0_1px_0_rgba(42,31,23,0.06)]">
                   <span className="w-[3.1rem] shrink-0 text-[15px] font-bold tabular-nums text-ink" dir="ltr">
-                    {seg.ex.at ?? fmtHour(seg.hours[0].t)}
+                    {fmtHour(seg.hours[0].t)}
                   </span>
                   <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-[10px] text-[16px] ${tone}`}>
                     <Icon aria-hidden />
@@ -173,14 +172,10 @@ export const DayTimeline = ({
             />
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <span className="text-[17px] font-semibold tabular-nums text-ink" dir="ltr">
-                {seg.ex.at ?? `${fmtHour(seg.hours[0].t)}–${fmtHour(seg.hours[seg.hours.length - 1].t + 3600)}`}
+                {`${fmtHour(seg.hours[0].t)}–${fmtHour(seg.hours[seg.hours.length - 1].t + 3600)}`}
               </span>
               <span className="text-[16px] text-ink/70">
-                {seg.ex.kind === "arrive"
-                  ? c.legArrive(seg.stop, c.modeNames[seg.ex.mode])
-                  : seg.ex.kind === "leave"
-                    ? c.legLeave(seg.stop, c.modeNames[seg.ex.mode])
-                    : seg.stop}
+                {seg.stop}
               </span>
               <span className="inline-flex items-center gap-1 text-[15px] tabular-nums text-ink/60">
                 <SkyIcon sky={sky.sky} t={sky.t} className="text-[17px]" />
