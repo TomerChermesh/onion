@@ -39,6 +39,8 @@ import {
   freshSaved,
   loadSaved,
   newId,
+  basePlanFor,
+  eventsFor,
   mapPlans,
   Place,
   planFor,
@@ -88,9 +90,11 @@ export const App = () => {
   useEffect(() => setScopePick(null), [day]);
   const scope: Scope = scopePick ?? (hasOneOff ? "date" : "week");
   const editing = useMemo(
-    () => (scope === "week" ? saved.week[dayStart(day).getDay()] ?? [] : stops),
-    [scope, saved.week, day, stops],
+    () => (scope === "week" ? saved.week[dayStart(day).getDay()] ?? [] : basePlanFor(saved, day)),
+    [scope, saved, day],
   );
+  // That date's calendar events: shown in the plan, take over their hours, never part of the routine
+  const dayEvents = useMemo(() => eventsFor(saved, day), [saved, day]);
   const setStops = (next: Stop[]) => setSaved((s) => withPlan(s, day, next, scope));
   const c = COPY[lang];
   const names = useMemo(() => namer(lang, saved.style), [lang, saved.style]);
@@ -99,7 +103,7 @@ export const App = () => {
   useEffect(() => save(saved), [saved]);
   // With the morning reminder on, the server's copy of the plan follows every change (a moment later)
   const reminderOn = saved.reminder.on && !!config?.push && config.push !== "mock";
-  const { week, dated, mode, sourcesOff, localClimate, style, reminder } = saved;
+  const { week, dated, events, modes, sourcesOff, localClimate, style, reminder } = saved;
   useEffect(() => {
     if (!reminderOn) return;
     const timer = setTimeout(async () => {
@@ -108,7 +112,7 @@ export const App = () => {
     }, 1500);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reminderOn, week, dated, mode, feel, lang, unit, style, sourcesOff, localClimate, reminder]);
+  }, [reminderOn, week, dated, events, modes, feel, lang, unit, style, sourcesOff, localClimate, reminder]);
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = c.dir;
@@ -164,7 +168,7 @@ export const App = () => {
     return map;
   }, [load]);
 
-  const ordered = useMemo(() => sortStops(editing), [editing]);
+  const ordered = useMemo(() => sortStops([...editing, ...dayEvents]), [editing, dayEvents]);
 
   const stopHours = useMemo(
     () =>
@@ -177,10 +181,10 @@ export const App = () => {
       }),
     [ordered, merged, day],
   );
-  // What the day actually puts you out in: outdoor stops whole, indoor ones only coming and going
+  // The forecast for each stretch of the day, at the place you'll be
   const withHours = useMemo(
-    () => exposuresFor(stops, (s) => merged.get(pointKey(s)), dayStart(day).getTime() / 1000, saved.mode),
-    [stops, merged, day, saved.mode],
+    () => exposuresFor(stops, (s) => merged.get(pointKey(s)), dayStart(day).getTime() / 1000),
+    [stops, merged, day],
   );
 
   // What people at these places are used to, from the past week there
@@ -196,7 +200,7 @@ export const App = () => {
         c.climateNote(deg(baseline, unit), `\u2066${climate > 0 ? "+" : "−"}${degDiff(Math.abs(climate), unit)}\u2069`, climate > 0)
       : null;
 
-  const outfit = useMemo(() => recommend(withHours, feel, climate), [withHours, feel, climate]);
+  const outfit = useMemo(() => recommend(withHours, feel, climate, saved.modes), [withHours, feel, climate, saved.modes]);
   // The place the forecast at the top is for: where you are now today (else your first stop)
   const nowHours = useMemo(() => {
     const list = sortStops(stops);
@@ -226,10 +230,20 @@ export const App = () => {
 
   const changeStop = (s: Stop) => setStops(editing.map((x) => (x.id === s.id ? s : x)));
   const removeStop = (id: string) => editing.length > 1 && setStops(editing.filter((x) => x.id !== id));
+  /** A calendar event only leaves that date; the routine around it is untouched */
+  const removeEvent = (id: string) => {
+    const key = dateKey(dayStart(day));
+    setSaved((s) => {
+      const left = (s.events[key] ?? []).filter((x) => x.id !== id);
+      const events = { ...s.events, [key]: left };
+      if (!left.length) delete events[key];
+      return { ...s, events };
+    });
+  };
 
   const addStop = () => {
     if (editing.length >= MAX_STOPS) return setMessage(c.maxStops);
-    const last = ordered.at(-1);
+    const last = sortStops(editing).at(-1);
     if (!last) return;
     const from = last.to;
     const [h, m] = from.split(":").map(Number);
@@ -239,8 +253,7 @@ export const App = () => {
     setOpenStop(added);
     setStops([
         ...editing,
-        // A place you add is usually a building: only getting there and back counts
-        { id: added, name: place.name, detail: place.detail, lat: place.lat, lon: place.lon, from, to: to <= from ? "23:30" : to, indoor: true },
+        { id: added, name: place.name, detail: place.detail, lat: place.lat, lon: place.lon, from, to: to <= from ? "23:30" : to },
     ]);
   };
 
@@ -332,16 +345,13 @@ export const App = () => {
           from: hhmm(e.start),
           to: hhmm(e.end),
           fromCalendar: true,
-          indoor: true,
         });
       }
       if (found.length) {
-        // Calendar events replace earlier calendar stops but keep the ones you added by hand
-        // and only change this date, never the weekly routine
-        setSaved((s) =>
-          withPlan(s, day, [...planFor(s, day).filter((x) => !x.fromCalendar), ...found].slice(0, MAX_STOPS), "date"),
-        );
-        setScopePick("date");
+        // A new import replaces that date's earlier events. They stay out of the routine and the
+        // date's own plan, and only take over their hours.
+        const key = dateKey(dayStart(day));
+        setSaved((s) => ({ ...s, events: { ...s.events, [key]: found } }));
       }
       setMessage(
         [found.length ? c.calAdded(found.length) : c.calNone, missed.length ? c.calSkipped(missed.join(", ")) : ""]
@@ -463,7 +473,7 @@ export const App = () => {
               )}
             </section>
 
-            {outfit && <DayTimeline stops={withHours} feel={feel} climate={climate} unit={unit} c={c} names={names} />}
+            {outfit && <DayTimeline stops={withHours} feel={feel} climate={climate} modes={saved.modes} unit={unit} c={c} names={names} />}
 
             <div className="pt-6">
               <InstallCard c={c} />
@@ -533,12 +543,11 @@ export const App = () => {
                   c={c}
                   lang={lang}
                   unit={unit}
-                  canRemove={editing.length > 1}
-                  usual={saved.mode}
+                  canRemove={!!stop.fromCalendar || editing.length > 1}
                   open={openStop === stop.id}
                   onToggle={() => setOpenStop((o) => (o === stop.id ? null : stop.id))}
                   onChange={changeStop}
-                  onRemove={() => removeStop(stop.id)}
+                  onRemove={() => (stop.fromCalendar ? removeEvent(stop.id) : removeStop(stop.id))}
                 />
               ))}
             </ol>

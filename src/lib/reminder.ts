@@ -1,7 +1,7 @@
 // Morning reminder in the browser: support checks, push subscription, and keeping the server's copy of
 // the plan in step. The server gets coordinates rounded to ~1 km and times, never place names.
 
-import { Saved } from "./plan";
+import { planForDate, Saved } from "./plan";
 
 export interface ReminderSettings {
   on: boolean;
@@ -64,8 +64,6 @@ const slim = (stops: Saved["week"][number]) =>
     lon: Math.round(s.lon * 100) / 100,
     from: s.from,
     to: s.to,
-    indoor: s.indoor,
-    mode: s.mode,
   }));
 
 /** Send the server what it needs to work out tomorrow's advice */
@@ -76,8 +74,9 @@ export const syncReminder = (sub: PushSubscription, saved: Saved, r: ReminderSet
     schedule: { days: r.days, at: r.at, weekendAt: r.weekendAt, weekend: weekendFor(saved.lang) },
     plan: {
       week: saved.week.map(slim),
-      dated: Object.fromEntries(Object.entries(saved.dated).map(([k, v]) => [k, slim(v)])),
-      mode: saved.mode,
+      // Dates that differ from the routine (a one-off plan or calendar events), as they really are
+      dated: Object.fromEntries([...new Set([...Object.keys(saved.dated), ...Object.keys(saved.events)])].map((k) => [k, slim(planForDate(saved, k))])),
+      modes: saved.modes,
       feel: saved.feel,
       lang: saved.lang,
       unit: saved.unit,

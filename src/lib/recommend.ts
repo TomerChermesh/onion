@@ -55,14 +55,13 @@ export interface Outfit {
 export interface StopHours {
   name: string;
   hours: MergedHour[];
-  /** How these hours are spent outside: walking (the default), on a bike, or a dash from the car */
-  mode?: Mode;
 }
 
-// A dash between car and door: only real cold calls for a coat, and rain only for an umbrella
+// Getting around only by car: you're out just between car and door, so only real cold calls for a
+// coat and rain only for an umbrella
 const CAR_SHIELD = 8;
-// Riding at ~15 km/h adds its own wind, which bites more when it's cool
-const bikeChill = (h: MergedHour) => (h.temp <= 20 ? -3 : -1);
+// Riding adds its own wind, which bites more when it's cool: ~15 km/h on a bike, far more on a motorbike
+const rideChill = (h: MergedHour, moto: boolean) => (moto ? (h.temp <= 20 ? -6 : -3) : h.temp <= 20 ? -3 : -1);
 const isWet = (h: MergedHour) => h.pop >= RAIN_CHANCE || h.precip >= 0.3;
 
 // Thresholds are in feels-like °C (air temperature with wind and humidity folded in) for someone used
@@ -92,14 +91,24 @@ const layersFor = (cold: number): Layer[] => {
   return ["sweater", "coat"];
 };
 
-export const recommend = (stops: StopHours[], feel: Feel, climate = 0): Outfit | null => {
-  type X = { h: MergedHour; stop: string; mode: Mode };
-  const all: X[] = stops.flatMap((s) => s.hours.map((h) => ({ h, stop: s.name, mode: s.mode ?? "walk" })));
+/**
+ * How you get around shapes the whole outfit, not one stop: any riding (bike or motorbike) brings
+ * its wind chill and a raincoat instead of an umbrella, a motorbike also a windproof outer layer and
+ * gloves sooner, and getting around only by car shelters you from most of the day's weather.
+ */
+export const recommend = (stops: StopHours[], feel: Feel, climate = 0, modes: Mode[] = ["walk"]): Outfit | null => {
+  type X = { h: MergedHour; stop: string };
+  const all: X[] = stops.flatMap((s) => s.hours.map((h) => ({ h, stop: s.name })));
   if (!all.length) return null;
-  // Hours spent properly outside; a dash from the car only counts for cold and an umbrella
-  const out = all.filter((x) => x.mode !== "car");
+  const moto = modes.includes("motorbike");
+  const rides = moto || modes.includes("bike");
+  const carOnly = modes.length > 0 && modes.every((m) => m === "car");
+  // Only on foot, by bus or by car can you hold an umbrella
+  const handsFree = modes.some((m) => m === "walk" || m === "transit" || m === "car");
+  // Hours spent properly outside; by car alone they only count for cold and an umbrella
+  const out = carOnly ? [] : all;
   const open = out.length ? out : all;
-  const sheltered = (x: X) => x.h.feels + (x.mode === "car" ? CAR_SHIELD : x.mode === "bike" ? bikeChill(x.h) : 0);
+  const sheltered = (x: X) => x.h.feels + (carOnly ? CAR_SHIELD : rides ? rideChill(x.h, moto) : 0);
 
   const pick = (list: X[], score: (x: X) => number, max: boolean) => {
     let best = list[0];
@@ -121,7 +130,7 @@ export const recommend = (stops: StopHours[], feel: Feel, climate = 0): Outfit |
 
   // Rain: chance, amount and when, from the hours really spent outside
   const rainy = out.filter((x) => x.h.pop >= 30 || x.h.precip >= 0.3);
-  const carRain = all.filter((x) => x.mode === "car" && isWet(x.h));
+  const carRain = carOnly ? all.filter((x) => isWet(x.h)) : [];
   const total = out.reduce((sum, x) => sum + x.h.precip, 0);
   const maxHour = out.length ? Math.max(...out.map((x) => x.h.precip)) : 0;
   const chance = Math.max(0, ...out.map((x) => x.h.pop));
@@ -138,11 +147,10 @@ export const recommend = (stops: StopHours[], feel: Feel, climate = 0): Outfit |
   const wet = chance >= WET_CHANCE || total >= 1;
   const heavy = total >= HEAVY_TOTAL || maxHour >= HEAVY_HOUR;
   const windy = out.length > 0 && (windiest.value >= WINDY_GUST || out.some((x) => x.h.wind >= WINDY_MEAN));
-  // An umbrella is for walking and waiting; on a bike you need both hands, so it's a raincoat
-  const bikeWet = all.some((x) => x.mode === "bike" && isWet(x.h));
-  const handsFree = all.filter((x) => x.mode !== "bike");
-  const carryRain = handsFree.some((x) => isWet(x.h)) || handsFree.reduce((sum, x) => sum + x.h.precip, 0) >= 1;
-  const bikeCold = all.some((x) => x.mode === "bike" && sheltered(x) + DIAL[feel] + climate < 8);
+  // An umbrella is for walking and waiting; riding needs both hands, so it's a raincoat
+  const rideWet = rides && all.some((x) => isWet(x.h));
+  const carryRain = handsFree && (all.some((x) => isWet(x.h)) || all.reduce((sum, x) => sum + x.h.precip, 0) >= 1);
+  const rideCold = rides && all.some((x) => sheltered(x) + DIAL[feel] + climate < (moto ? 14 : 8));
 
   const offset = DIAL[feel] + climate;
   const cold = sheltered(coldX) + offset;
@@ -152,12 +160,15 @@ export const recommend = (stops: StopHours[], feel: Feel, climate = 0): Outfit |
   let layers = layersFor(cold);
 
   // Rain with wind, or heavy rain: a hooded raincoat replaces the light outer layer
-  if ((bikeWet || (wet && (windy || heavy))) && cold >= 7) {
+  if ((rideWet || (wet && (windy || heavy))) && cold >= 7) {
     const last = layers.at(-1);
     if (!last) layers = ["raincoat"];
     else if (last === "overshirt" || last === "jacket") layers = [...layers.slice(0, -1), "raincoat"];
     else if (last === "sweater") layers = [...layers, "raincoat"];
-  } else if (windy && cold < 24) {
+  } else if (rideWet) {
+    // Riding in the rain when it's cold: a rain shell goes over the coat, since an umbrella is out
+    layers = [...layers, "raincoat"];
+  } else if ((windy || moto) && cold < 24) {
     // Wind cuts through knits: put something windproof on the outside
     const last = layers.at(-1);
     if (!last) layers = ["windbreaker"];
@@ -175,7 +186,7 @@ export const recommend = (stops: StopHours[], feel: Feel, climate = 0): Outfit |
   if (uvMax >= 6) extras.push(...(cold >= 4 ? (["cap", "sunscreen"] as Extra[]) : (["sunscreen"] as Extra[])));
   if (cold < 8 || (windy && cold < 12)) extras.push("scarf");
   if (cold < 4 || snow) extras.push("beanie");
-  if (cold < 3 || snow || bikeCold) extras.push("gloves");
+  if (cold < 3 || snow || rideCold) extras.push("gloves");
 
   return {
     top,

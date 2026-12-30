@@ -6,9 +6,9 @@ export type Feel = "cold" | "normal" | "warm";
 export type Lang = "he" | "en";
 export type Unit = "c" | "f";
 export type Tab = "outfit" | "plan" | "trip" | "how" | "settings";
-/** How you get to a place */
-export type Mode = "walk" | "bike" | "transit" | "car";
-export const MODES: Mode[] = ["walk", "transit", "bike", "car"];
+/** Ways of getting around; you can pick more than one */
+export type Mode = "walk" | "transit" | "bike" | "motorbike" | "car";
+export const MODES: Mode[] = ["walk", "transit", "bike", "motorbike", "car"];
 
 export interface Place {
   name: string;
@@ -27,10 +27,6 @@ export interface Stop {
   from: string;
   to: string;
   fromCalendar?: boolean;
-  /** Indoors the weather doesn't count; only getting there and back does. Missing means outdoors. */
-  indoor?: boolean;
-  /** How you get there, when it differs from the usual */
-  mode?: Mode;
 }
 
 export interface TripRec {
@@ -48,8 +44,10 @@ export interface Saved {
   stops?: Stop[];
   /** The usual plan for each weekday, Sunday first (Date.getDay order) */
   week: Stop[][];
-  /** One-off plans for a date ("YYYY-MM-DD"), from editing just that day or a calendar import */
+  /** One-off plans for a date ("YYYY-MM-DD"), from editing just that day */
   dated: Record<string, Stop[]>;
+  /** Calendar events for a date. They sit on top of that day's plan and take over its hours. */
+  events: Record<string, Stop[]>;
   feel: Feel;
   lang: Lang;
   unit: Unit;
@@ -65,8 +63,10 @@ export interface Saved {
   style: import("./styles").Style;
   /** Forecast sources the user switched off */
   sourcesOff: import("../../shared/types").SourceId[];
-  /** How you usually get around */
-  mode: Mode;
+  /** Every way you get around; together they shape the whole outfit */
+  modes: Mode[];
+  /** Older saves had a single way of getting around; read once into modes */
+  mode?: Mode;
   /** Older saves had one trip; read once into trips */
   trip?: { place: Place | null; start: string | null; end: string | null; checked: string[] };
   /** Saved trips: where, which dates (YYYY-MM-DD), what's packed, and the last list worked out */
@@ -88,7 +88,7 @@ export const freshSaved = (): Saved => {
   // Fahrenheit for the few places that still use it
   const unit: Unit = /^en-(US|LR|MM)|-(BS|BZ|KY|PW)$/i.test(navigator.language ?? "") ? "f" : "c";
   // No made-up starting place: Onion waits for a location or a search
-  return { week: [[], [], [], [], [], [], []], dated: {}, feel: "normal", lang, unit, home: null, autoLocate: false, calendarLinked: false, localClimate: true, style: "casual", sourcesOff: [], mode: "walk", trips: [], reminder: { on: false, days: [0, 1, 2, 3, 4, 5, 6], at: "07:00", weekendAt: "09:00" } };
+  return { week: [[], [], [], [], [], [], []], dated: {}, events: {}, feel: "normal", lang, unit, home: null, autoLocate: false, calendarLinked: false, localClimate: true, style: "casual", sourcesOff: [], modes: ["walk"], trips: [], reminder: { on: false, days: [0, 1, 2, 3, 4, 5, 6], at: "07:00", weekendAt: "09:00" } };
 };
 
 export const loadSaved = (): Saved => {
@@ -99,10 +99,28 @@ export const loadSaved = (): Saved => {
       const s = JSON.parse(raw) as Partial<Saved>;
       // Older saves lack the newer settings; fill them in
       const old = Array.isArray(s.stops) ? s.stops : [];
-      const week = Array.isArray(s.week) && s.week.length === 7 ? s.week : Array.from({ length: 7 }, () => old);
-      // One-off plans for days that have passed are no use any more
+      // Stops used to carry an indoors flag and their own way of getting there; both are gone
+      const clean = (list: Stop[]) =>
+        list.map(({ id, name, detail, lat, lon, from, to, fromCalendar }) => ({ id, name, detail, lat, lon, from, to, ...(fromCalendar ? { fromCalendar } : {}) }));
+      const week = (Array.isArray(s.week) && s.week.length === 7 ? s.week : Array.from({ length: 7 }, () => old)).map(clean);
+      // One-off plans and events for days that have passed are no use any more
       const today = dateKey(dayStart(0));
-      const dated = Object.fromEntries(Object.entries(s.dated ?? {}).filter(([k]) => k >= today));
+      const events: Record<string, Stop[]> = {};
+      Object.entries(s.events ?? {}).forEach(([k, v]) => k >= today && v.length && (events[k] = clean(v)));
+      const dated: Record<string, Stop[]> = {};
+      Object.entries(s.dated ?? {}).forEach(([k, v]) => {
+        if (k < today) return;
+        // Calendar stops used to be written into the date's plan; they move out to events
+        const fromCal = clean(v.filter((x) => x.fromCalendar));
+        const rest = clean(v.filter((x) => !x.fromCalendar));
+        if (fromCal.length) events[k] = [...(events[k] ?? []), ...fromCal];
+        // A one-off that was only the routine plus those events isn't a one-off any more
+        const [y, m, d] = k.split("-").map(Number);
+        const sig = (list: Stop[]) => JSON.stringify(sortStops(list).map((x) => [x.name, x.from, x.to, x.lat, x.lon]));
+        const same = fromCal.length > 0 && sig(rest) === sig(week[new Date(y, m - 1, d).getDay()] ?? []);
+        if (rest.length && !same) dated[k] = rest;
+      });
+      const modes = Array.isArray(s.modes) && s.modes.length ? s.modes.filter((m) => MODES.includes(m)) : [s.mode ?? "walk"];
       const first = week.flat()[0];
       if (week.some((d) => d.length) || s.home)
         return {
@@ -117,6 +135,9 @@ export const loadSaved = (): Saved => {
               : [],
           week,
           dated,
+          events,
+          modes: modes.length ? modes : ["walk"],
+          mode: undefined,
           sourcesOff: Array.isArray(s.sourcesOff) ? s.sourcesOff : [],
           home: s.home ?? (first ? { name: first.name, detail: first.detail, lat: first.lat, lon: first.lon } : null),
         };
@@ -147,11 +168,62 @@ export const save = (s: Saved) => {
 export const dateKey = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
-/** The plan for a day: a one-off for that date if there is one, otherwise that weekday's routine */
-export const planFor = (s: Saved, day: Day): Stop[] => {
+/** The plan you edit for a day: a one-off for that date if there is one, otherwise that weekday's routine */
+export const basePlanFor = (s: Saved, day: Day): Stop[] => {
   const d = dayStart(day);
   return s.dated[dateKey(d)] ?? s.week[d.getDay()] ?? [];
 };
+
+/** That date's calendar events */
+export const eventsFor = (s: Saved, day: Day): Stop[] => s.events[dateKey(dayStart(day))] ?? [];
+
+const toHHMM = (m: number) => {
+  const x = ((m % 1440) + 1440) % 1440;
+  return `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`;
+};
+
+/** [start, end) in minutes from midnight; an end before the start runs past midnight */
+const span = (s: Stop): [number, number] => {
+  const a = minutes(s.from);
+  let b = minutes(s.to);
+  if (b <= a) b += 1440;
+  return [a, b];
+};
+
+/**
+ * Events take over their hours: each plan stop keeps only the parts outside every event, so an
+ * 08:00–18:00 office with a 12:00–14:00 dentist becomes 08:00–12:00 and 14:00–18:00. Scraps under
+ * a quarter of an hour are dropped.
+ */
+export const cutAround = (plan: Stop[], events: Stop[]): Stop[] => {
+  if (!events.length) return plan;
+  const holes = events.map(span);
+  return plan.flatMap((stop) => {
+    let parts: [number, number][] = [span(stop)];
+    for (const [ha, hb] of holes)
+      parts = parts.flatMap(([a, b]) => {
+        if (hb <= a || ha >= b) return [[a, b] as [number, number]];
+        const keep: [number, number][] = [];
+        if (ha > a) keep.push([a, ha]);
+        if (hb < b) keep.push([hb, b]);
+        return keep;
+      });
+    return parts
+      .filter(([a, b]) => b - a >= 15)
+      .map(([a, b], i) => ({ ...stop, id: i ? `${stop.id}~${i}` : stop.id, from: toHHMM(a), to: toHHMM(b) }));
+  });
+};
+
+/** A date ("YYYY-MM-DD") as it really is: its plan with that date's calendar events cut into it */
+export const planForDate = (s: Saved, key: string): Stop[] => {
+  const [y, m, d] = key.split("-").map(Number);
+  const base = s.dated[key] ?? s.week[new Date(y, m - 1, d).getDay()] ?? [];
+  const events = s.events[key] ?? [];
+  return [...cutAround(base, events), ...events];
+};
+
+/** The day as it really is: the plan with that date's calendar events cut into it */
+export const planFor = (s: Saved, day: Day): Stop[] => planForDate(s, dateKey(dayStart(day)));
 
 export type Scope = "week" | "date";
 
