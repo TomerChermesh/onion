@@ -38,7 +38,7 @@ export const StopRow = ({
   const pop = hours?.length ? Math.round(Math.max(...hours.map((h) => h.pop))) : 0;
   const gust = hours?.length ? Math.max(...hours.map((h) => h.gust)) : 0;
   const timeInput =
-    "h-11 w-[8.25rem] rounded-xl border border-ink/15 bg-card px-2 text-center text-[16px] tabular-nums text-ink outline-none focus:border-copper focus:ring-2 focus:ring-copper/25";
+    "h-11 w-33 rounded-xl border border-ink/15 bg-card px-2 text-center text-[16px] tabular-nums text-ink outline-hidden focus:border-copper focus:ring-2 focus:ring-copper/25";
 
   const Kind = stop.indoor ? TbBuilding : TbTrees;
   const ModeIcon = MODE_ICONS[stop.mode ?? usual];
@@ -48,7 +48,7 @@ export const StopRow = ({
       type="button"
       onClick={onToggle}
       aria-expanded={open}
-      className="flex min-h-[64px] w-full items-center gap-3 rounded-[18px] px-3.5 py-2.5 text-start outline-none focus-visible:ring-2 focus-visible:ring-copper"
+      className="flex min-h-[64px] w-full items-center gap-3 rounded-[18px] px-3.5 py-2.5 text-start outline-hidden focus-visible:ring-2 focus-visible:ring-copper"
     >
       <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[19px] ${stop.indoor ? "bg-ink/[0.07] text-ink/75" : "bg-[#E3EDDA] text-sprout"}`}>
         <Kind aria-hidden />
@@ -124,7 +124,7 @@ export const StopRow = ({
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <div role="radiogroup" aria-label={c.whereKind} className="inline-flex rounded-full bg-ink/[0.06] p-1">
+        <div role="radiogroup" aria-label={c.whereKind} className="inline-flex rounded-full bg-ink/6 p-1">
           {[false, true].map((inside) => {
             const on = !!stop.indoor === inside;
             const Icon = inside ? TbBuilding : TbTrees;
@@ -135,7 +135,7 @@ export const StopRow = ({
                 role="radio"
                 aria-checked={on}
                 onClick={() => onChange({ ...stop, indoor: inside })}
-                className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 text-[15px] font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-copper ${
+                className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 text-[15px] font-medium transition focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-copper ${
                   on ? "bg-card text-ink shadow-[0_2px_6px_rgba(42,31,23,0.18)]" : "text-ink/55 hover:text-ink"
                 }`}
               >
@@ -154,7 +154,7 @@ export const StopRow = ({
               <select
                 value={stop.mode ?? ""}
                 onChange={(e) => onChange({ ...stop, mode: (e.target.value || undefined) as Mode | undefined })}
-                className="appearance-none bg-transparent pe-1 text-[15px] font-medium outline-none"
+                className="appearance-none bg-transparent pe-1 text-[15px] font-medium outline-hidden"
               >
                 <option value="">{c.usualMode(c.modeNames[usual])}</option>
                 {MODES.map((m) => (
@@ -163,7 +163,7 @@ export const StopRow = ({
                   </option>
                 ))}
               </select>
-              <TbChevronDown aria-hidden className="pointer-events-none absolute end-3 text-ink/50" />
+              <TbChevronDown aria-hidden className="pointer-events-none absolute inset-e-3 text-ink/50" />
             </label>
           );
         })()}
@@ -194,7 +194,7 @@ export const StopRow = ({
         )}
       </div>
 
-      {loading && !hours && <div className="mt-4 h-[72px] animate-pulse rounded-xl bg-ink/[0.05]" />}
+      {loading && !hours && <div className="mt-4 h-[72px] animate-pulse rounded-xl bg-ink/5" />}
       {hours && hours.length === 0 && <p className="mt-3 text-[15px] text-ink/60">{c.noHours}</p>}
       {hours && hours.length > 0 && (
         <>

@@ -115,7 +115,7 @@ export const Answer = ({
         <p className="mt-0.5 text-[14px] leading-snug text-ink/70">{subline}</p>
 
         <ul
-          className="mt-3 grid max-w-[calc(var(--c)*64px)] gap-1.5 [grid-template-columns:repeat(var(--c),minmax(0,1fr))] sm:max-w-[calc(var(--n)*96px)] sm:gap-3 sm:[grid-template-columns:repeat(var(--n),minmax(0,1fr))]"
+          className="mt-3 grid max-w-[calc(var(--c)*64px)] gap-1.5 grid-cols-[repeat(var(--c),minmax(0,1fr))] sm:max-w-[calc(var(--n)*96px)] sm:gap-3 sm:grid-cols-[repeat(var(--n),minmax(0,1fr))]"
           // Small tiles in one row (two even rows past seven); the names are in the lines above and the onion says them on a tap
           style={{ "--c": cols, "--n": cells } as React.CSSProperties}
         >
@@ -126,7 +126,7 @@ export const Answer = ({
                 onClick={(e) => say(reasonFor(it.kind, it.label, outfit, c, unit, fmtHour), e.currentTarget, it.kind)}
                 aria-label={reasonFor(it.kind, it.label, outfit, c, unit, fmtHour)}
                 title={it.label}
-                className="block w-full rounded-[14px] outline-none transition-transform focus-visible:ring-2 focus-visible:ring-copper active:scale-95"
+                className="block w-full rounded-[14px] outline-hidden transition-transform focus-visible:ring-2 focus-visible:ring-copper active:scale-95"
               >
                 <span className="block w-full rounded-[14px] bg-[#F6EEDF]/80 p-[3px]">
                   <span key={taps[it.kind] ?? 0} className={`block ${taps[it.kind] ? "wiggle" : ""}`}>
@@ -144,7 +144,7 @@ export const Answer = ({
               onClick={onChangeStyle}
               aria-label={`${styleName} · ${c.changeStyle}`}
               title={`${styleName} · ${c.changeStyle}`}
-              className="grid aspect-square w-full place-items-center rounded-[14px] border-[1.5px] border-dashed border-ink/20 text-[20px] text-ink/50 transition hover:border-ink/40 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-copper"
+              className="grid aspect-square w-full place-items-center rounded-[14px] border-[1.5px] border-dashed border-ink/20 text-[20px] text-ink/50 transition hover:border-ink/40 hover:text-ink focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-copper"
             >
               <TbHanger aria-hidden />
             </button>
@@ -154,7 +154,7 @@ export const Answer = ({
 
       {/* The onion's corner: it peeks up here and talks in place of the chips */}
       <div className="relative mt-2 flex min-h-[64px] items-end ps-[70px] pe-3 pb-3.5 sm:ps-[96px] sm:pe-6">
-        <Peeker className="absolute -bottom-1.5 start-2 w-[60px] sm:w-[80px]" lookAt={lookAt} />
+        <Peeker className="absolute -bottom-1.5 inset-s-2 w-[60px] sm:w-[80px]" lookAt={lookAt} />
         {said ? (
           <p
             key={said.key}

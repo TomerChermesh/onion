@@ -20,8 +20,8 @@ export const ModePicker = ({ value, onChange, c }: { value: Mode; onChange: (m: 
           role="radio"
           aria-checked={on}
           onClick={() => onChange(m)}
-          className={`flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl px-1 text-[14px] font-medium leading-tight transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper ${
-            on ? "bg-ink text-paper" : "bg-ink/[0.05] text-ink/75 hover:bg-ink/[0.08]"
+          className={`flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl px-1 text-[14px] font-medium leading-tight transition focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper ${
+            on ? "bg-ink text-paper" : "bg-ink/5 text-ink/75 hover:bg-ink/8"
           }`}
         >
           <Icon size={24} aria-hidden />
