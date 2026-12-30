@@ -35,18 +35,18 @@ export const OnionMark = ({ size = 32, className = "" }: { size?: number; classN
 
 export const Logo = ({ compact = false, light = false }: { compact?: boolean; light?: boolean }) => (
   <span className="inline-flex items-center gap-2" dir="ltr">
-    <OnionMark size={compact ? 32 : 40} />
-    <span className={`text-[1.7rem] font-bold leading-none tracking-tight ${light ? "text-paper" : "text-ink"}`}>onion</span>
+    <OnionMark size={compact ? 28 : 40} />
+    <span className={`${compact ? "text-[1.4rem]" : "text-[1.7rem]"} font-bold leading-none tracking-tight ${light ? "text-paper" : "text-ink"}`}>onion</span>
   </span>
 );
 
-/** The Outfit tab's icon: a hoodie with its strings, in the line style of the other tab icons */
+/** The Outfit tab's icon: the hooded onion, drawn in the line style of the other tab icons */
 export const HoodieIcon = (props: { className?: string }) => (
-  <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
-    <path d="M9 4.5C9.6 3.3 10.7 2.8 12 2.8s2.4.5 3 1.7" />
-    <path d="M9 4.5 5.2 6.4A2 2 0 0 0 4 8.2V20a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V8.2a2 2 0 0 0-1.2-1.8L15 4.5" />
-    <path d="M9 4.5c0 2.6 1.3 4.3 3 4.3s3-1.7 3-4.3" />
-    <path d="M10.6 8.6v3.2M13.4 8.6v3.2" />
-    <path d="M8.5 21v-5.5h7V21" />
+  <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
+    <path d="M4.5 21v-6c0-4.6 3.4-8.2 7.5-8.2s7.5 3.6 7.5 8.2v6" />
+    <path d="M12 9.6c-2.3 1.8-3.6 3.9-3.6 6.1a3.6 3.6 0 0 0 7.2 0c0-2.2-1.3-4.3-3.6-6.1z" />
+    <path d="M12 6.8V5M12 5c.5-1.2 1.6-1.8 2.9-1.8-.3 1.3-1.4 2-2.9 1.8z" />
+    <circle cx="10.7" cy="15.3" r=".75" fill="currentColor" stroke="none" />
+    <circle cx="13.3" cy="15.3" r=".75" fill="currentColor" stroke="none" />
   </svg>
 );
