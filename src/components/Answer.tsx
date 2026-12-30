@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { TbAlertTriangle, TbDroplet, TbHanger, TbTemperature, TbWind } from "react-icons/tb";
-import { Copy, deg, rainFmt, reasonFor, windFmt } from "../lib/i18n";
+import { TbAlertTriangle, TbDroplet, TbHanger, TbWind } from "react-icons/tb";
+import { Copy, rainFmt, reasonFor, windFmt } from "../lib/i18n";
 import { fmtHour, Unit } from "../lib/plan";
 import { Outfit } from "../lib/recommend";
 import { Namer, shoeKind, Style } from "../lib/styles";
@@ -8,11 +8,10 @@ import { itemArt } from "./Garments";
 import { Peeker } from "./Peeker";
 
 const cap = (s: string) => s.replace(/^(a |an )/, "").replace(/^./, (m) => m.toUpperCase());
-const iso = (s: string) => `\u2066${s}\u2069`;
 
 /**
  * The whole answer on one phone screen: what to wear in a line, every item small enough to fit in
- * two rows, and three chips for the weather. The hooded onion peeks from the corner, looks at
+ * two rows, and chips for rain and wind (the temperature is already up top). The hooded onion peeks from the corner, looks at
  * whatever you tap and says why it's there.
  */
 export const Answer = ({
@@ -78,20 +77,10 @@ export const Answer = ({
 
   // The weather chips: tap one and the onion gives the detail
   const where = (stop: string) => (places > 1 ? ` · ${stop}` : "");
-  const lo = outfit.coldest;
-  const hi = outfit.warmest;
-  const flat = Math.abs(hi.value - lo.value) < 2;
   const rain = outfit.rain;
   const rainy = !!rain && (rain.chance >= 30 || rain.total >= 0.5);
   const gust = outfit.windiest;
   const chips = [
-    {
-      id: "temp",
-      icon: <TbTemperature aria-hidden />,
-      label: flat ? iso(deg((lo.value + hi.value) / 2, unit)) : iso(`${deg(lo.value, unit)}–${deg(hi.value, unit)}`),
-      detail: flat ? c.allDay + where(lo.stop) : c.tempWhen(fmtHour(lo.t), fmtHour(hi.t)) + (lo.stop === hi.stop ? where(lo.stop) : ""),
-      tone: "bg-card text-ink",
-    },
     rainy
       ? {
           id: "rain",
