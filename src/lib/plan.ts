@@ -100,8 +100,13 @@ export const loadSaved = (): Saved => {
       // Older saves lack the newer settings; fill them in
       const old = Array.isArray(s.stops) ? s.stops : [];
       // Stops used to carry an indoors flag and their own way of getting there; both are gone
+      // A stop missing its times or place would break the app, so it's dropped
+      const valid = (x: Stop) =>
+        !!x && /^\d\d:\d\d$/.test(String(x.from)) && /^\d\d:\d\d$/.test(String(x.to)) && Number.isFinite(x.lat) && Number.isFinite(x.lon);
       const clean = (list: Stop[]) =>
-        list.map(({ id, name, detail, lat, lon, from, to, fromCalendar }) => ({ id, name, detail, lat, lon, from, to, ...(fromCalendar ? { fromCalendar } : {}) }));
+        (Array.isArray(list) ? list : [])
+          .filter(valid)
+          .map(({ id, name, detail, lat, lon, from, to, fromCalendar }) => ({ id: id || newId(), name: name || "", detail: detail || "", lat, lon, from, to, ...(fromCalendar ? { fromCalendar } : {}) }));
       const week = (Array.isArray(s.week) && s.week.length === 7 ? s.week : Array.from({ length: 7 }, () => old)).map(clean);
       // One-off plans and events for days that have passed are no use any more
       const today = dateKey(dayStart(0));
