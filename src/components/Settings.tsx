@@ -132,7 +132,7 @@ export const Settings = ({
           <div className="text-[17px] font-medium text-ink">{c.homeLabel}</div>
           <p className="mt-0.5 text-[15px] text-ink/60">{c.homeHint}</p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <PlaceSearch value={saved.home?.name ?? ""} lang={saved.lang} c={c} onPick={setHome} />
+            <PlaceSearch value={saved.home?.name ?? ""} lang={saved.lang} c={c} onPick={setHome} near={saved.home} onLocate={locate} />
             <button
               type="button"
               onClick={locate}

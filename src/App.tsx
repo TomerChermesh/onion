@@ -13,6 +13,7 @@ import { Routine } from "./components/Routine";
 import { Answer } from "./components/Answer";
 import { Now, nowSummary } from "./components/Now";
 import { ShareButton } from "./components/ShareButton";
+import { PlaceSearch } from "./components/PlaceSearch";
 import { FeltButton, FeltSheet, pendingFelt } from "./components/FeelCheck";
 import type { ShareCard } from "./lib/shareCard";
 import type { SectionKey } from "./components/Settings";
@@ -238,6 +239,8 @@ export const App = () => {
   }, [day, outfit, saved.worn]);
   // The date the question is open for; kept while the thank-you shows, after the answer is saved
   const [feltFor, setFeltFor] = useState<string | null>(null);
+  // The location search opened from the forecast line
+  const [placeOpen, setPlaceOpen] = useState(false);
   const feltDate = pendingFelt(saved);
   const closeFelt = useCallback(() => setFeltFor(null), []);
   // The place the forecast at the top is for: where you are now today (else your first stop)
@@ -486,6 +489,18 @@ export const App = () => {
         </nav>
         </div>
       </header>
+      {placeOpen && (
+        <PlaceSearch
+          startOpen
+          value=""
+          lang={lang}
+          c={c}
+          near={saved.home}
+          onPick={setHome}
+          onLocate={() => geolocate(setHome)}
+          onClose={() => setPlaceOpen(false)}
+        />
+      )}
       {feltFor && saved.worn[feltFor] && (
         <FeltSheet
           worn={saved.worn[feltFor]}
@@ -513,7 +528,7 @@ export const App = () => {
 
             {nowHours && (
               <div className="pt-5">
-                <Now day={day} hours={nowHours.hours} place={nowHours.place} unit={unit} c={c} lang={lang} />
+                <Now day={day} hours={nowHours.hours} place={nowHours.place} unit={unit} c={c} lang={lang} onPlace={() => setPlaceOpen(true)} />
               </div>
             )}
 

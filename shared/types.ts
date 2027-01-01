@@ -54,6 +54,8 @@ export interface GeoPlace {
   detail: string;
   lat: number;
   lon: number;
+  /** What sort of place it is, for the icon in search results */
+  kind?: "city" | "area" | "street" | "address" | "poi";
 }
 
 export interface AppConfig {
