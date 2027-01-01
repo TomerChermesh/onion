@@ -137,9 +137,20 @@ const fromPhoton = async (q: string, near: { lat: number; lon: number } | null):
 };
 
 const fromNominatim = async (q: string, language: string): Promise<Hit[]> => {
-  const params = new URLSearchParams({ q, format: "jsonv2", limit: "5", "accept-language": language });
-  const data = await getJson<NominatimPlace[]>(`${BASE}/search?${params}`, {}, 4000);
-  return data.map((p) => ({ ...toPlace(p), kind: "poi" as const, pop: 0, src: "nominatim" }));
+  const params = new URLSearchParams({ q, format: "jsonv2", limit: "6", addressdetails: "1", "accept-language": language });
+  const data = await getJson<(NominatimPlace & { address?: Record<string, string>; addresstype?: string })[]>(`${BASE}/search?${params}`, {}, 4000);
+  return data.map((p) => {
+    const a = p.address ?? {};
+    const town = a.city || a.town || a.village || a.municipality || "";
+    const area = a.suburb || a.neighbourhood || a.quarter || "";
+    // An address reads as "street number", not as the house number alone
+    if (a.road && a.house_number && (!p.name || p.name === a.house_number))
+      return { name: `${a.road} ${a.house_number}`, detail: [area, town].filter(Boolean).join(", "), lat: Number(p.lat), lon: Number(p.lon), kind: "address" as const, pop: 0, src: "nominatim" };
+    if (p.addresstype === "road" || (a.road && p.name === a.road))
+      return { name: a.road ?? p.name ?? "", detail: [town, a.country].filter(Boolean).join(", "), lat: Number(p.lat), lon: Number(p.lon), kind: "street" as const, pop: 0, src: "nominatim" };
+    const place = toPlace(p);
+    return { ...place, detail: [a.road && a.house_number ? `${a.road} ${a.house_number}` : area, town].filter(Boolean).join(", ") || place.detail, kind: "poi" as const, pop: 0, src: "nominatim" };
+  });
 };
 
 const KIND_SCORE: Record<NonNullable<GeoPlace["kind"]>, number> = { city: 30, area: 18, address: 16, street: 12, poi: 6 };
@@ -189,11 +200,13 @@ export const handleGeocode = async (url: URL, env: Env): Promise<Response> => {
   // Search in the language the query is typed in, whatever the app's language
   const language = HEBREW.test(q) ? "he" : lang(url.searchParams.get("lang"));
   const area = near ? `${round(near.lat, 1)},${round(near.lon, 1)}` : "-";
-  const places = await cached(`geo3:${language}:${area}:${norm(q)}`, 60 * 60 * 24 * 3, async () => {
+  const places = await cached(`geo4:${language}:${area}:${norm(q)}`, 60 * 60 * 24 * 3, async () => {
     const [om, ph] = await Promise.allSettled([fromOpenMeteo(q, language), fromPhoton(q, near)]);
     const hits = [...(om.status === "fulfilled" ? om.value : []), ...(ph.status === "fulfilled" ? ph.value : [])];
-    // A full address (with a number) that Photon couldn't answer goes to Nominatim
-    if (ph.status === "rejected" && /\d/.test(q)) hits.push(...(await fromNominatim(q, language).catch(() => [])));
+    // When Photon doesn't answer, streets and addresses come from Nominatim: for anything with a
+    // number, or when the towns and neighbourhoods found are few
+    const few = (om.status === "fulfilled" ? om.value.length : 0) < 3;
+    if (ph.status === "rejected" && q.length >= 3 && (/\d/.test(q) || few)) hits.push(...(await fromNominatim(q, language).catch(() => [])));
     return rank(hits, q, near);
   });
   return Response.json({ places });
