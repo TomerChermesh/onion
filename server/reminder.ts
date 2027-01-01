@@ -30,6 +30,8 @@ export interface ReminderPlan {
   style: Style;
   sourcesOff: string[];
   localClimate: boolean;
+  /** Learned from "too cold / too warm" answers in the app, in degrees */
+  tune?: number;
 }
 
 export interface Schedule {
@@ -101,6 +103,7 @@ export const cleanPlan = (raw: unknown): ReminderPlan | null => {
     style: STYLES.includes(p.style as Style) ? (p.style as Style) : "casual",
     sourcesOff: Array.isArray(p.sourcesOff) ? p.sourcesOff.filter((x): x is string => typeof x === "string").slice(0, 10) : [],
     localClimate: p.localClimate !== false,
+    tune: typeof p.tune === "number" && Number.isFinite(p.tune) ? Math.max(-3, Math.min(3, p.tune)) : 0,
   };
 };
 
@@ -176,7 +179,7 @@ export const adviceFor = async (plan: ReminderPlan, tz: string, env: Env, t = Da
 
   const baselines = points.map((p) => p.baseline).filter((b): b is number => b != null);
   const baseline = baselines.length ? baselines.reduce((a, b) => a + b, 0) / baselines.length : null;
-  const outfit = recommend(exposures, plan.feel, plan.localClimate ? localAdjust(baseline) : 0, plan.modes ?? modesOf(plan as unknown as Record<string, unknown>));
+  const outfit = recommend(exposures, plan.feel, (plan.localClimate ? localAdjust(baseline) : 0) + (plan.tune ?? 0), plan.modes ?? modesOf(plan as unknown as Record<string, unknown>));
   if (!outfit) return null;
 
   const c = COPY[plan.lang];

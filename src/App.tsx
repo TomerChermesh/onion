@@ -13,6 +13,7 @@ import { Routine } from "./components/Routine";
 import { Answer } from "./components/Answer";
 import { Now, nowSummary } from "./components/Now";
 import { ShareButton } from "./components/ShareButton";
+import { FeltButton, FeltSheet, pendingFelt } from "./components/FeelCheck";
 import type { ShareCard } from "./lib/shareCard";
 import type { SectionKey } from "./components/Settings";
 import { Trip } from "./components/Trip";
@@ -49,6 +50,7 @@ import {
   Scope,
   withPlan,
   dateKey,
+  learnedTune,
   save,
   Saved,
   sortStops,
@@ -105,7 +107,7 @@ export const App = () => {
   useEffect(() => save(saved), [saved]);
   // With the morning reminder on, the server's copy of the plan follows every change (a moment later)
   const reminderOn = saved.reminder.on && !!config?.push && config.push !== "mock";
-  const { week, dated, events, modes, sourcesOff, localClimate, style, reminder } = saved;
+  const { week, dated, events, modes, sourcesOff, localClimate, style, reminder, felt } = saved;
   useEffect(() => {
     if (!reminderOn) return;
     const timer = setTimeout(async () => {
@@ -114,7 +116,7 @@ export const App = () => {
     }, 1500);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reminderOn, week, dated, events, modes, feel, lang, unit, style, sourcesOff, localClimate, reminder]);
+  }, [reminderOn, week, dated, events, modes, feel, lang, unit, style, sourcesOff, localClimate, reminder, felt]);
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = c.dir;
@@ -213,14 +215,31 @@ export const App = () => {
     const values = load.data.points.map((p) => p.baseline).filter((b): b is number => b != null);
     return values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
   }, [load]);
-  const climate = saved.localClimate ? localAdjust(baseline) : 0;
+  const local = saved.localClimate ? localAdjust(baseline) : 0;
   const climateNote =
-    saved.localClimate && baseline != null && Math.abs(climate) >= 0.5
+    saved.localClimate && baseline != null && Math.abs(local) >= 0.5
       ? // Isolate the signed number so it doesn't flip around in Hebrew text
-        c.climateNote(deg(baseline, unit), `\u2066${climate > 0 ? "+" : "−"}${degDiff(Math.abs(climate), unit)}\u2069`, climate > 0)
+        c.climateNote(deg(baseline, unit), `\u2066${local > 0 ? "+" : "−"}${degDiff(Math.abs(local), unit)}\u2069`, local > 0)
       : null;
+  // What the thermometer answers have taught, on top of the local climate
+  const climate = local + learnedTune(saved);
 
   const outfit = useMemo(() => recommend(withHours, feel, climate, saved.modes), [withHours, feel, climate, saved.modes]);
+
+  // Remember today's advice so tomorrow can ask how it felt: the warmest advice of the day, since
+  // later in the day only what's left counts and the advice gets lighter
+  useEffect(() => {
+    if (day !== 0 || !outfit) return;
+    const key = dateKey(dayStart(0));
+    const layers = outfit.layers.length + 1;
+    const kind = outfit.layers.at(-1) ?? outfit.top;
+    const had = saved.worn[key];
+    if (!had || layers > had.layers) setSaved((s) => ({ ...s, worn: { ...s.worn, [key]: { kind, layers } } }));
+  }, [day, outfit, saved.worn]);
+  // The date the question is open for; kept while the thank-you shows, after the answer is saved
+  const [feltFor, setFeltFor] = useState<string | null>(null);
+  const feltDate = pendingFelt(saved);
+  const closeFelt = useCallback(() => setFeltFor(null), []);
   // The place the forecast at the top is for: where you are now today (else your first stop)
   const nowHours = useMemo(() => {
     const list = sortStops(stops);
@@ -447,6 +466,7 @@ export const App = () => {
           <span className="hidden text-[15px] text-ink/60 xl:inline">{c.tagline}</span>
         </button>
         <div className="flex items-center gap-2">
+        {tab === "outfit" && feltDate && <FeltButton onClick={() => setFeltFor(feltDate)} c={c} />}
         {tab === "outfit" && outfit && nowHours && <ShareButton card={shareCard} c={c} />}
         <nav aria-label="Onion" className="hidden rounded-full bg-ink/6 p-1 md:flex">
           {navItems.map((n) => (
@@ -466,6 +486,19 @@ export const App = () => {
         </nav>
         </div>
       </header>
+      {feltFor && saved.worn[feltFor] && (
+        <FeltSheet
+          worn={saved.worn[feltFor]}
+          style={saved.style}
+          c={c}
+          onAnswer={(f) => setSaved((s) => ({ ...s, felt: { ...s.felt, [feltFor]: f } }))}
+          onLater={() => {
+            setSaved((s) => ({ ...s, feltSkip: dateKey(dayStart(0)) }));
+            setFeltFor(null);
+          }}
+          onClose={closeFelt}
+        />
+      )}
 
       <main className="mx-auto max-w-6xl px-5 sm:px-8">
         {(tab === "outfit" || tab === "plan") && needsPlace && (

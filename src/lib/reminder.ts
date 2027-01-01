@@ -1,7 +1,7 @@
 // Morning reminder in the browser: support checks, push subscription, and keeping the server's copy of
 // the plan in step. The server gets coordinates rounded to ~1 km and times, never place names.
 
-import { planForDate, Saved } from "./plan";
+import { learnedTune, planForDate, Saved } from "./plan";
 
 export interface ReminderSettings {
   on: boolean;
@@ -83,6 +83,8 @@ export const syncReminder = (sub: PushSubscription, saved: Saved, r: ReminderSet
       style: saved.style,
       sourcesOff: saved.sourcesOff,
       localClimate: saved.localClimate,
+      // What the thermometer answers taught, so the notification matches the app
+      tune: learnedTune(saved),
     },
   });
 

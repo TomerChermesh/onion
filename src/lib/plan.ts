@@ -10,6 +10,26 @@ export type Tab = "outfit" | "plan" | "trip" | "how" | "settings";
 export type Mode = "walk" | "transit" | "bike" | "motorbike" | "car";
 export const MODES: Mode[] = ["walk", "transit", "bike", "motorbike", "car"];
 
+/** How a day's advice felt */
+export type Felt = "cold" | "right" | "hot";
+
+/** Answers from the last ten days that had one, newest first */
+export const recentFelt = (s: Saved): { date: string; felt: Felt }[] =>
+  Object.entries(s.felt ?? {})
+    .sort(([a], [b]) => (a < b ? 1 : -1))
+    .slice(0, 10)
+    .map(([date, felt]) => ({ date, felt }));
+
+/**
+ * What the answers have taught: each "too cold" in the last ten answers makes the advice read the
+ * day half a degree colder (so it dresses you warmer), each "too warm" half a degree warmer, and a
+ * "just right" takes an old answer's place. Capped at three degrees either way.
+ */
+export const learnedTune = (s: Saved): number => {
+  const sum = recentFelt(s).reduce((t, x) => t + (x.felt === "cold" ? -0.5 : x.felt === "hot" ? 0.5 : 0), 0);
+  return Math.max(-3, Math.min(3, sum));
+};
+
 export interface Place {
   name: string;
   detail: string;
@@ -73,6 +93,12 @@ export interface Saved {
   trips: TripRec[];
   /** Morning reminder settings on this device */
   reminder: import("./reminder").ReminderSettings;
+  /** What today's advice was, per date: the outer piece and how many layers, to ask about the next day */
+  worn: Record<string, { kind: string; layers: number }>;
+  /** How each day's advice felt, per date, from the thermometer question */
+  felt: Record<string, Felt>;
+  /** The date the question was put off ("not now"), so it waits until tomorrow */
+  feltSkip: string;
 }
 
 const KEY = "onion:v1";
@@ -88,7 +114,7 @@ export const freshSaved = (): Saved => {
   // Fahrenheit for the few places that still use it
   const unit: Unit = /^en-(US|LR|MM)|-(BS|BZ|KY|PW)$/i.test(navigator.language ?? "") ? "f" : "c";
   // No made-up starting place: Onion waits for a location or a search
-  return { week: [[], [], [], [], [], [], []], dated: {}, events: {}, feel: "normal", lang, unit, home: null, autoLocate: false, calendarLinked: false, localClimate: true, style: "casual", sourcesOff: [], modes: ["walk"], trips: [], reminder: { on: false, days: [0, 1, 2, 3, 4, 5, 6], at: "07:00", weekendAt: "09:00" } };
+  return { week: [[], [], [], [], [], [], []], dated: {}, events: {}, feel: "normal", lang, unit, home: null, autoLocate: false, calendarLinked: false, localClimate: true, style: "casual", sourcesOff: [], modes: ["walk"], trips: [], reminder: { on: false, days: [0, 1, 2, 3, 4, 5, 6], at: "07:00", weekendAt: "09:00" }, worn: {}, felt: {}, feltSkip: "" };
 };
 
 export const loadSaved = (): Saved => {
@@ -125,6 +151,11 @@ export const loadSaved = (): Saved => {
         const same = fromCal.length > 0 && sig(rest) === sig(week[new Date(y, m - 1, d).getDay()] ?? []);
         if (rest.length && !same) dated[k] = rest;
       });
+      // The question only looks back a day, and the learning ten answers, so a month is plenty
+      const monthAgo = dateKey(dayStart(-30 as Day));
+      const recent = <T,>(o: Record<string, T> | undefined) => Object.fromEntries(Object.entries(o ?? {}).filter(([k]) => k >= monthAgo));
+      const worn = recent(s.worn);
+      const felt = recent(s.felt);
       const modes = Array.isArray(s.modes) && s.modes.length ? s.modes.filter((m) => MODES.includes(m)) : [s.mode ?? "walk"];
       const first = week.flat()[0];
       if (week.some((d) => d.length) || s.home)
@@ -141,6 +172,8 @@ export const loadSaved = (): Saved => {
           week,
           dated,
           events,
+          worn,
+          felt,
           modes: modes.length ? modes : ["walk"],
           mode: undefined,
           sourcesOff: Array.isArray(s.sourcesOff) ? s.sourcesOff : [],
