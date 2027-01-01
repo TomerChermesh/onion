@@ -130,3 +130,11 @@ body {
 input[type="time"]::-webkit-calendar-picker-indicator {
   opacity: 0.45;
 }
+
+/* The thermometer question sliding up */
+@keyframes rise {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}

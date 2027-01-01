@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { TbCalendarEvent, TbCheck, TbChevronLeft, TbChevronRight, TbCurrentLocation, TbLoader2, TbRefresh, TbTrashX } from "react-icons/tb";
 import { SETTINGS_ART } from "./SettingsIcons";
+import { FeelLearned } from "./FeelCheck";
 import { STYLE_COPY } from "../lib/styles";
 import { ALL_SOURCES, REGIONAL_SOURCES, SourceId } from "../../shared/types";
 import { Copy, SOURCE_LINKS, SOURCE_NAMES } from "../lib/i18n";
@@ -108,6 +109,7 @@ export const Settings = ({
           <div className="mt-4">
             <FeelDial value={saved.feel} onChange={(f) => update({ feel: f })} c={c} unit={saved.unit} />
           </div>
+          <FeelLearned saved={saved} unit={saved.unit} c={c} onReset={() => update({ felt: {} })} />
         </div>
     ) },
     mode: { title: c.modeTitle, value: modesValue, icon: SETTINGS_ART.mode, body: (
