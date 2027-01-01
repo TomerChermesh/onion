@@ -26,22 +26,175 @@ const toPlace = (p: NominatimPlace): GeoPlace => {
 
 const lang = (value: string | null) => (value === "he" ? "he" : "en");
 
+// Reverse lookups in the local test server
 const MOCK: GeoPlace[] = [
   { name: "Tel Aviv-Yafo", detail: "Tel Aviv District, Israel", lat: 32.08, lon: 34.78 },
   { name: "Jerusalem", detail: "Jerusalem District, Israel", lat: 31.77, lon: 35.21 },
   { name: "Herzliya", detail: "Tel Aviv District, Israel", lat: 32.16, lon: 34.84 },
 ];
 
-export const handleGeocode = async (url: URL, env: Env): Promise<Response> => {
-  const q = (url.searchParams.get("q") ?? "").trim().slice(0, 120);
-  if (q.length < 2) return Response.json({ places: [] });
-  if (env.ONION_MOCK) return Response.json({ places: MOCK.filter((p) => p.name.toLowerCase().includes(q.toLowerCase()[0])) });
+// ---- Search: several free sources together, ranked like a search engine ----
+//
+// - Open-Meteo geocoding (GeoNames): matches the start of names ("רמת ה" finds רמת השרון), knows
+//   towns, villages and neighbourhoods in Hebrew and English, with population for ranking
+// - Photon (komoot, OpenStreetMap): search-as-you-type for streets, addresses and places
+// - Nominatim: a fallback for full addresses when Photon doesn't answer
+// Each source fails on its own; whatever answers is merged, de-duplicated and ranked.
 
-  const language = lang(url.searchParams.get("lang"));
-  const places = await cached(`geo:${language}:${q.toLowerCase()}`, 60 * 60 * 24 * 7, async () => {
-    const params = new URLSearchParams({ q, format: "jsonv2", limit: "5", "accept-language": language });
-    const data = await getJson<NominatimPlace[]>(`${BASE}/search?${params}`);
-    return data.map(toPlace);
+interface OmPlace {
+  name: string;
+  latitude: number;
+  longitude: number;
+  feature_code?: string;
+  country?: string;
+  admin1?: string;
+  admin2?: string;
+  population?: number;
+}
+interface PhotonFeature {
+  geometry: { coordinates: [number, number] };
+  properties: {
+    name?: string;
+    type?: string;
+    osm_key?: string;
+    osm_value?: string;
+    street?: string;
+    housenumber?: string;
+    district?: string;
+    city?: string;
+    county?: string;
+    state?: string;
+    country?: string;
+  };
+}
+type Hit = GeoPlace & { pop: number; src: string };
+
+const HEBREW = /[\u0590-\u05FF]/;
+/** Lower case, no niqqud, no punctuation, one space: for comparing names */
+const norm = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0591-\u05C7]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[״"'׳`’\-–.,()]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+const km = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => {
+  const r = Math.PI / 180;
+  const x = (b.lon - a.lon) * r * Math.cos(((a.lat + b.lat) / 2) * r);
+  const y = (b.lat - a.lat) * r;
+  return Math.sqrt(x * x + y * y) * 6371;
+};
+
+const omKind = (code = ""): GeoPlace["kind"] => (code.startsWith("PPLX") ? "area" : code.startsWith("PPL") ? "city" : "poi");
+
+const fromOpenMeteo = async (q: string, language: string): Promise<Hit[]> => {
+  const params = new URLSearchParams({ name: q, count: "10", language, format: "json" });
+  const data = await getJson<{ results?: OmPlace[] }>(`https://geocoding-api.open-meteo.com/v1/search?${params}`, {}, 4000);
+  return (data.results ?? []).map((p) => ({
+    name: p.name,
+    detail: [p.admin2 && p.admin2 !== p.name ? p.admin2 : "", p.admin1, p.country].filter(Boolean).slice(0, 2).join(", "),
+    lat: p.latitude,
+    lon: p.longitude,
+    kind: omKind(p.feature_code),
+    pop: p.population ?? 0,
+    src: "om",
+  }));
+};
+
+const photonKind = (p: PhotonFeature["properties"]): GeoPlace["kind"] => {
+  if (p.housenumber) return "address";
+  if (p.osm_key === "highway" || p.type === "street") return "street";
+  if (p.type === "city" || p.osm_value === "city" || p.osm_value === "town" || p.osm_value === "village") return "city";
+  if (p.type === "district" || p.type === "locality" || p.osm_value === "suburb" || p.osm_value === "neighbourhood") return "area";
+  return "poi";
+};
+
+const fromPhoton = async (q: string, near: { lat: number; lon: number } | null): Promise<Hit[]> => {
+  const params = new URLSearchParams({ q, limit: "10", lang: "default" });
+  if (near) (params.set("lat", String(round(near.lat, 2))), params.set("lon", String(round(near.lon, 2))));
+  const data = await getJson<{ features?: PhotonFeature[] }>(`https://photon.komoot.io/api/?${params}`, {}, 3000);
+  return (data.features ?? []).flatMap((f) => {
+    const p = f.properties;
+    const kind = photonKind(p);
+    const name = kind === "address" ? `${p.street ?? p.name ?? ""} ${p.housenumber}`.trim() : p.name || p.street || "";
+    if (!name) return [];
+    const place = p.city && p.city !== name ? p.city : p.district && p.district !== name ? p.district : p.county;
+    return [
+      {
+        name,
+        detail: [kind === "street" || kind === "address" || kind === "poi" ? place : p.state, p.country].filter(Boolean).join(", "),
+        lat: f.geometry.coordinates[1],
+        lon: f.geometry.coordinates[0],
+        kind,
+        pop: 0,
+        src: "photon",
+      },
+    ];
+  });
+};
+
+const fromNominatim = async (q: string, language: string): Promise<Hit[]> => {
+  const params = new URLSearchParams({ q, format: "jsonv2", limit: "5", "accept-language": language });
+  const data = await getJson<NominatimPlace[]>(`${BASE}/search?${params}`, {}, 4000);
+  return data.map((p) => ({ ...toPlace(p), kind: "poi" as const, pop: 0, src: "nominatim" }));
+};
+
+const KIND_SCORE: Record<NonNullable<GeoPlace["kind"]>, number> = { city: 30, area: 18, address: 16, street: 12, poi: 6 };
+
+/** Rank like a search engine: how well the name matches what's typed, what kind of place, size, nearness */
+const rank = (hits: Hit[], q: string, near: { lat: number; lon: number } | null): GeoPlace[] => {
+  const nq = norm(q);
+  const scored = hits
+    .map((h) => {
+      const n = norm(h.name);
+      const text = n === nq ? 120 : n.startsWith(nq) ? 100 : n.split(" ").some((w) => w.startsWith(nq)) ? 75 : n.includes(nq) ? 50 : 20;
+      const size = h.pop ? Math.log10(h.pop + 1) * 6 : 0;
+      const close = near ? Math.max(0, 25 - km(near, h) / 8) : 0;
+      return { h, score: text + KIND_SCORE[h.kind ?? "poi"] + size + close };
+    })
+    .sort((a, b) => b.score - a.score);
+  // The same place from two sources (same name, within 3 km) shows once
+  const out: Hit[] = [];
+  for (const { h } of scored) if (!out.some((o) => norm(o.name) === norm(h.name) && km(o, h) < 3)) out.push(h);
+  return out.slice(0, 8).map(({ pop: _pop, src: _src, ...p }) => p);
+};
+
+const MOCK_SEARCH: GeoPlace[] = [
+  { name: "רמת השרון", detail: "תל אביב, ישראל", lat: 32.1459, lon: 34.83859, kind: "city" },
+  { name: "רמת הדר", detail: "מחוז המרכז, ישראל", lat: 32.14255, lon: 34.88147, kind: "city" },
+  { name: "רמת השופט", detail: "מחוז הצפון, ישראל", lat: 32.6115, lon: 35.09563, kind: "city" },
+  { name: "רמת הנשיא", detail: "בת ים, ישראל", lat: 32.01249, lon: 34.75736, kind: "area" },
+  { name: "רמת החייל", detail: "תל אביב-יפו, ישראל", lat: 32.11, lon: 34.84, kind: "area" },
+  { name: "רמת הגולן", detail: "ישראל", lat: 33.0, lon: 35.75, kind: "area" },
+  { name: "רחוב רמת הגולן", detail: "ירושלים, ישראל", lat: 31.8, lon: 35.22, kind: "street" },
+  { name: "Tel Aviv-Yafo", detail: "Tel Aviv District, Israel", lat: 32.08, lon: 34.78, kind: "city" },
+  { name: "Jerusalem", detail: "Jerusalem District, Israel", lat: 31.77, lon: 35.21, kind: "city" },
+  { name: "Herzliya", detail: "Tel Aviv District, Israel", lat: 32.16, lon: 34.84, kind: "city" },
+];
+
+export const handleGeocode = async (url: URL, env: Env): Promise<Response> => {
+  const q = (url.searchParams.get("q") ?? "").trim().replace(/\s+/g, " ").slice(0, 120);
+  if (q.length < 2) return Response.json({ places: [] });
+  const lat = Number(url.searchParams.get("lat"));
+  const lon = Number(url.searchParams.get("lon"));
+  const near = url.searchParams.has("lat") && Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null;
+  if (env.ONION_MOCK) {
+    const nq = norm(q);
+    return Response.json({ places: MOCK_SEARCH.filter((p) => norm(p.name).split(" ").some((w, i, all) => all.slice(i).join(" ").startsWith(nq))) });
+  }
+
+  // Search in the language the query is typed in, whatever the app's language
+  const language = HEBREW.test(q) ? "he" : lang(url.searchParams.get("lang"));
+  const area = near ? `${round(near.lat, 1)},${round(near.lon, 1)}` : "-";
+  const places = await cached(`geo3:${language}:${area}:${norm(q)}`, 60 * 60 * 24 * 3, async () => {
+    const [om, ph] = await Promise.allSettled([fromOpenMeteo(q, language), fromPhoton(q, near)]);
+    const hits = [...(om.status === "fulfilled" ? om.value : []), ...(ph.status === "fulfilled" ? ph.value : [])];
+    // A full address (with a number) that Photon couldn't answer goes to Nominatim
+    if (ph.status === "rejected" && /\d/.test(q)) hits.push(...(await fromNominatim(q, language).catch(() => [])));
+    return rank(hits, q, near);
   });
   return Response.json({ places });
 };

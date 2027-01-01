@@ -1,4 +1,4 @@
-import { TbArrowDown, TbArrowUp } from "react-icons/tb";
+import { TbArrowDown, TbArrowUp, TbChevronDown } from "react-icons/tb";
 import { Sky } from "../../shared/types";
 import { MergedHour } from "../lib/aggregate";
 import { Copy, deg } from "../lib/i18n";
@@ -40,7 +40,10 @@ export const Now = ({
   unit,
   c,
   lang,
+  onPlace,
 }: {
+  /** Opens the location search; the place in the line becomes a button for it */
+  onPlace?: () => void;
   day: Day;
   /** Every hour of the forecast at the place that matters now (where you are, or your first stop) */
   hours: MergedHour[];
@@ -63,9 +66,24 @@ export const Now = ({
         <span className="block truncate text-[16px] font-semibold text-ink">
           {c.skyNames[shown.sky]}
           {!current && pop >= 30 && <span className="font-normal text-[#2C5A86]"> · {pop}%</span>}
+          {current && <span className="text-[13px] font-normal text-ink/55"> · {c.feelsNow(deg(current.feels, unit))}</span>}
         </span>
-        <span className="block truncate text-[13px] text-ink/60">
-          {current ? `${c.feelsNow(deg(current.feels, unit))} · ${when}` : when}
+        <span className="flex min-w-0 items-center text-[13px] text-ink/60">
+          {day !== 0 && <span className="shrink-0">{when} · </span>}
+          {onPlace ? (
+            // Where the forecast is for, and a way to change it
+            <button
+              type="button"
+              onClick={onPlace}
+              aria-label={`${day === 0 ? c.nowAt(place) : place}. ${c.changePlace}`}
+              className="-my-1 -ms-1 inline-flex min-h-[32px] min-w-0 items-center gap-0.5 rounded-full px-1 font-medium text-ink/75 underline decoration-ink/25 decoration-dotted underline-offset-4 hover:text-ink"
+            >
+              <span className="truncate">{day === 0 ? c.nowAt(place) : place}</span>
+              <TbChevronDown aria-hidden className="shrink-0 text-[14px]" />
+            </button>
+          ) : (
+            <span className="truncate">{day === 0 ? when : place}</span>
+          )}
         </span>
       </span>
       <span className="flex shrink-0 flex-col items-end gap-0.5 text-[14px] font-medium tabular-nums" dir="ltr">
